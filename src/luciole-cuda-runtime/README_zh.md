@@ -71,7 +71,14 @@ docker compose build
 docker build -f src/luciole-cuda-runtime/Dockerfile -t luciole-cuda-runtime .
 ```
 
-直接通过 Docker/Compose 构建最终镜像时，默认使用已发布的 base。验证当前工作区依赖时使用 Bake。Base Compose 仅用于构建；dev/runtime Compose 配置交互终端和 SSH `2222:22` 映射。
+直接通过 Docker/Compose 构建最终镜像时，默认使用已发布的 base。验证当前工作区依赖时使用 Bake。Base Compose 仅用于构建。dev/runtime Compose 配置交互终端和 SSH `2222:22` 映射。
+
+在已为 Docker 配置 NVIDIA GPU 支持的宿主机上，从当前镜像目录运行以下命令。Compose 会申请全部 NVIDIA GPU。
+
+```bash
+docker compose up -d
+docker compose exec -T app python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(0))'
+```
 
 ## SSH
 

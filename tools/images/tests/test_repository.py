@@ -219,6 +219,9 @@ def test_large_workflow_metadata(tmp_path: Path, smoke_exit: int) -> None:
         Simulated exit status from testing the immutable published images.
     """
     bash = shutil.which("bash")
+    git_bash = Path("C:/Program Files/Git/bin/bash.exe")
+    if git_bash.exists():
+        bash = str(git_bash)
     if bash is None or shutil.which("node") is None:
         pytest.skip()
     workflow = yaml.safe_load(
@@ -248,13 +251,12 @@ def test_large_workflow_metadata(tmp_path: Path, smoke_exit: int) -> None:
     )
     result = subprocess.run(
         [bash, "--noprofile", "--norc", "-e"],
-        input=script,
-        text=True,
+        input=script.encode("utf-8"),
         cwd=tmp_path,
         capture_output=True,
         check=False,
     )
-    assert result.returncode == smoke_exit, result.stderr
+    assert result.returncode == smoke_exit, result.stderr.decode(errors="replace")
     assert (tmp_path / "commands.log").read_text().splitlines() == (
         ["test", "collect"] if smoke_exit == 0 else ["test"]
     )

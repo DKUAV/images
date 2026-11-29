@@ -82,15 +82,18 @@ docker build -f src/ascend-peft/Dockerfile -t ascend-peft .
 
 ```bash
 IMAGE=ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12
+docker pull "$IMAGE"
 docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE"
 docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
 ```
 
-宿主机驱动、runtime 要求及 SSH 凭据说明见[父镜像运行指南](../luciole-ascend/README_zh.md#使用-npu)。本目录的 [Compose 配置](docker-compose.yml)运行已发布的子镜像，SSH 宿主机端口为 8101，将 `./mount` 挂载到 `/work`，默认暴露八张 NPU。请按宿主机设置 `ASCEND_VISIBLE_DEVICES`。将 `SSH_CONFIG_DIR` 设为已有的宿主机目录，该目录只读挂载到 `/root/.ssh`。如需 SSH 登录，请在启动前或启动后将公钥添加到宿主机上的 `authorized_keys`。目录和文件由 root 所有，权限分别为 `0700` 和 `0600`。
+宿主机驱动和 runtime 要求见[父镜像运行指南](../luciole-ascend/README_zh.md#使用-npu)。本目录的 [Compose 配置](docker-compose.yml)运行已发布的子镜像，SSH 宿主机端口为 8101，将 `./mount` 挂载到 `/work`，默认暴露八张 NPU。请按宿主机设置 `ASCEND_VISIBLE_DEVICES`。运行 Compose 前请创建 `SSH_CONFIG_DIR`，该目录只读挂载到 `/root/.ssh`，启动时可以为空。需要 SSH 登录时，执行示例中的可选命令添加公钥。Compose 使用 `DEFAULT_USER` 选定的 root 账号登录。
 
 ```bash
 export SSH_CONFIG_DIR=/srv/ascend-peft/ssh
 export ASCEND_VISIBLE_DEVICES=0
-docker compose -f src/ascend-peft/docker-compose.yml pull
+sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
+# 如需 SSH 登录，在宿主机添加公钥。
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
 docker compose -f src/ascend-peft/docker-compose.yml up -d
 ```

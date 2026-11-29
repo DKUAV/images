@@ -82,15 +82,18 @@ The image inherits root, `HOME=/root`, `/work`, Bash, the Ascend entrypoint and 
 
 ```bash
 IMAGE=ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12
+docker pull "$IMAGE"
 docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE"
 docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
 ```
 
-See the [parent runtime guide](../luciole-ascend/README.md#running-with-an-npu) for host driver/runtime requirements and SSH credentials. The local [Compose configuration](docker-compose.yml) runs the published child, exposes SSH on port 8101, mounts `./mount` at `/work`, and defaults to eight visible NPUs. Set `ASCEND_VISIBLE_DEVICES` for your host. Set `SSH_CONFIG_DIR` to an existing host directory, which is mounted read-only at `/root/.ssh`. For SSH login, add your public key to `authorized_keys` on the host before or after startup. Use root ownership and modes `0700` and `0600` for the directory and file.
+See the [parent runtime guide](../luciole-ascend/README.md#running-with-an-npu) for host driver and runtime requirements. The local [Compose configuration](docker-compose.yml) runs the published child, exposes SSH on port 8101, mounts `./mount` at `/work`, and defaults to eight visible NPUs. Set `ASCEND_VISIBLE_DEVICES` for your host. Create the directory in `SSH_CONFIG_DIR` before running Compose, which mounts it read-only at `/root/.ssh`. It may be empty at startup. Run the optional `install` command to enable SSH with your public key. Compose uses the root account selected by `DEFAULT_USER`.
 
 ```bash
 export SSH_CONFIG_DIR=/srv/ascend-peft/ssh
 export ASCEND_VISIBLE_DEVICES=0
-docker compose -f src/ascend-peft/docker-compose.yml pull
+sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
+# For SSH login, add your public key on the host.
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
 docker compose -f src/ascend-peft/docker-compose.yml up -d
 ```

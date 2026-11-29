@@ -42,9 +42,10 @@ CUDA base 和昇腾镜像默认以 root 运行。CUDA dev/runtime 默认为 `luc
 
 ## 本地构建与烟测
 
-同步开发依赖后，在当前仓库安装 Git 提交检查，并可手动检查全部文件：
+在仓库根目录先初始化固定版本的 `image-kit` 子模块，再同步开发依赖。随后可安装 Git 提交检查并检查全部文件。
 
 ```bash
+git submodule update --init --recursive
 uv sync --locked --extra dev
 uv run --no-sync pre-commit install
 uv run --no-sync pre-commit run --all-files

@@ -42,9 +42,10 @@ CUDA base and Ascend images default to root. CUDA dev/runtime default to `luciol
 
 ## Local build and smoke tests
 
-After syncing development dependencies, install the Git hook in this repository and optionally check every file:
+From the repository root, initialize the pinned `image-kit` submodule before syncing development dependencies. You can then install the Git hook and check every file.
 
 ```bash
+git submodule update --init --recursive
 uv sync --locked --extra dev
 uv run --no-sync pre-commit install
 uv run --no-sync pre-commit run --all-files

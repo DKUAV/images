@@ -71,7 +71,14 @@ docker compose build
 docker build -f src/luciole-cuda-runtime/Dockerfile -t luciole-cuda-runtime .
 ```
 
-Direct final-image Docker/Compose builds use the published base by default. Use Bake to validate same-checkout dependencies. Base Compose is build-only; dev/runtime Compose configure interactive terminals and map SSH `2222:22`.
+Direct final-image Docker/Compose builds use the published base by default. Use Bake to validate same-checkout dependencies. Base Compose is build-only. Dev/runtime Compose configure interactive terminals and map SSH `2222:22`.
+
+On a host configured for NVIDIA GPU access in Docker, run these commands from this image directory. Compose requests all NVIDIA GPUs.
+
+```bash
+docker compose up -d
+docker compose exec -T app python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(0))'
+```
 
 ## SSH
 

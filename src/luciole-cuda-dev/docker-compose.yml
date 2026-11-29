@@ -5,6 +5,14 @@ services:
       dockerfile: src/luciole-cuda-dev/Dockerfile
     image: ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
     # Dockerfile USER selects luciole; the entrypoint starts sshd through sudo.
     # APP_USER is descriptive metadata and does not change the runtime identity.
     stdin_open: true
