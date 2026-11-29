@@ -12,7 +12,7 @@ Kunpeng ARM64 development and model deployment image for Ascend 910B, built on `
 | Platform | `linux/arm64` |
 | Base image | `ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` (tagged, unpinned digest) |
 | Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (login shell: `zsh`) |
-| Default SSH mode | `key-only` (`DEFAULT_USER=root`; starts even without `authorized_keys`) |
+| Default SSH mode | `key-only` (`SSH_USER=root`; starts even without `authorized_keys`) |
 | Mirrors | Upstream `apt` and `pip` sources |
 | Smoke policy | Required (CPU-only; run `src/_tests/npu-ascend.sh` separately on an NPU host) |
 

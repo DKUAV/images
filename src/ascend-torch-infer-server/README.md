@@ -12,7 +12,7 @@ ARM64 Ascend 910B inference server base image derived from [ascend-peft](../asce
 | Platform | `linux/arm64` |
 | Base image | [ascend-peft](../ascend-peft/README.md) (`2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12`) |
 | Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (inherited) |
-| Default SSH mode | `key-only` (`DEFAULT_USER=root`, inherited) |
+| Default SSH mode | `key-only` (`SSH_USER=root`, inherited) |
 | Smoke policy | Required (CPU-only; run NPU & service integration checks separately on an NPU host) |
 
 ## Quick Start

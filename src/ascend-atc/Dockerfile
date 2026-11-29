@@ -139,7 +139,7 @@ COPY --chmod=0755 vendor/image-kit/scripts/integrations/ascend-environment.sh /t
 RUN /tmp/image-scripts/ascend-environment.sh
 
 COPY --chmod=0755 vendor/image-kit/scripts/system/ssh.sh /tmp/image-scripts/ssh.sh
-RUN /tmp/image-scripts/ssh.sh --default-user root --mode "${SSH_MODE}" \
+RUN /tmp/image-scripts/ssh.sh --user root --mode "${SSH_MODE}" \
     && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 
 COPY --chmod=0755 vendor/image-kit/scripts/system/finalize-mirror.sh /tmp/image-scripts/finalize-mirror.sh
@@ -148,7 +148,7 @@ RUN /tmp/image-scripts/finalize-mirror.sh --mirror upstream && rm -rf /tmp/image
 COPY --chmod=0755 vendor/image-kit/assets/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 COPY --chmod=0755 src/ascend-atc/entrypoint.sh /usr/local/bin/ascend-atc-entrypoint
 
-ENV DEFAULT_USER=root SSH_MODE=${SSH_MODE}
+ENV SSH_USER=root SSH_MODE=${SSH_MODE}
 WORKDIR /work
 EXPOSE 22
 ENTRYPOINT ["/usr/local/bin/ascend-atc-entrypoint"]

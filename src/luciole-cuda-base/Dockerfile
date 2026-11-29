@@ -74,7 +74,7 @@ RUN /tmp/scripts/user.sh --username "${USERNAME}" --uid "${USER_UID}" --gid "${U
     --groups "${USER_GROUPS}"
 
 COPY --chmod=0755 vendor/image-kit/scripts/system/ssh.sh /tmp/scripts/ssh.sh
-RUN /tmp/scripts/ssh.sh --default-user "${USERNAME}" --mode key-only
+RUN /tmp/scripts/ssh.sh --user "${USERNAME}" --mode key-only
 
 # Install the shared entrypoint (used by every Tier 2 final too). The
 # entrypoint just starts sshd (via sudo) and execs the user command; it does
@@ -93,7 +93,7 @@ RUN /tmp/scripts/micromamba.sh --version "${MICROMAMBA_VERSION}" \
 RUN rm -rf /tmp/scripts
 
 ENV XDG_RUNTIME_DIR=/run/user/${USER_UID}
-ENV DEFAULT_USER=${USERNAME} SSH_MODE=key-only
+ENV SSH_USER=${USERNAME} SSH_MODE=key-only
 # Base intentionally has NO trailing `USER` directive — its default user is
 # root (inherited from the NVIDIA base) because base is a build-stone for
 # Tier 2, not a runtime container for end users. The Tier 2 finals add a

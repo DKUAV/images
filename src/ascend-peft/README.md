@@ -12,7 +12,7 @@ ARM64 Ascend 910B fine-tuning and model visualization image derived from [luciol
 | Platform | `linux/arm64` |
 | Base image | [luciole-ascend](../luciole-ascend/README.md) (`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`) |
 | Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (inherited) |
-| Default SSH mode | `key-only` (`DEFAULT_USER=root`, inherited) |
+| Default SSH mode | `key-only` (`SSH_USER=root`, inherited) |
 | Mirrors | Upstream `apt` and `pip` sources |
 | Smoke policy | Required (CPU-only; run NPU & FLA checks separately on an NPU host) |
 

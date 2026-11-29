@@ -12,7 +12,7 @@
 | 支持平台 | `linux/arm64` |
 | 基础镜像 | `ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`（固定版本标签，不固定 digest） |
 | 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（登录 shell 为 `zsh`） |
-| 默认 SSH 模式 | `key-only`（`DEFAULT_USER=root`；未配置 `authorized_keys` 时仍正常启动） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=root`；未配置 `authorized_keys` 时仍正常启动） |
 | 软件源 | 保持上游 `apt` 与 `pip` 源 |
 | 烟测策略 | 必须通过（仅需 CPU；NPU 硬件检查需在宿主机单独运行 `src/_tests/npu-ascend.sh`） |
 

@@ -315,7 +315,7 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
         [
             config.as_posix(),
             user_config.as_posix(),
-            "--default-user",
+            "--user",
             user,
             "--mode",
             mode,
@@ -344,7 +344,7 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
         '"${USER_HOME}/.ssh/authorized_keys"', '"${TEST_KEY}"'
     )
     setup = (
-        '\nDEFAULT_USER="$1"; SSH_MODE="$2"; TEST_KEY="$3"; SSH_PASSWORD_FILE="$4"\n'
+        '\nSSH_USER="$1"; SSH_MODE="$2"; TEST_KEY="$3"; SSH_PASSWORD_FILE="$4"\n'
         'TEST_USER_CONFIG="$5"; shift 5; unset BASH_ENV\n'
     )
     args = [

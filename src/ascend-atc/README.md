@@ -12,7 +12,7 @@ ARM64 Ascend model conversion and INT8 quantization image based on Huawei CANN `
 | Platform | `linux/arm64` |
 | Base image | `quay.io/ascend/cann:8.5.0-910b-ubuntu22.04-py3.11` (digest-pinned in `image.yml`) |
 | Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (CANN automatically loaded; `zsh -l` available) |
-| Default SSH mode | `key-only` (`DEFAULT_USER=root`; starts even without `authorized_keys`) |
+| Default SSH mode | `key-only` (`SSH_USER=root`; starts even without `authorized_keys`) |
 | Smoke policy | Required (CPU-only; compiles FP and INT8 OM for `Ascend910B2` and `Ascend310B4`) |
 
 ## Quick Start
@@ -112,7 +112,7 @@ docker run --pull=never --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH
 
 ### 5. SSH Access
 
-The entrypoint initializes CANN and starts `sshd` in `key-only` mode for `DEFAULT_USER` (`root` by default). To connect over loopback:
+The entrypoint initializes CANN and starts `sshd` in `key-only` mode for `SSH_USER` (`root` by default). To connect over loopback:
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"

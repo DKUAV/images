@@ -12,7 +12,7 @@ Shared NVIDIA PyTorch/CUDA base image with system tools, GUI/WSLg dependencies, 
 | Platforms | `linux/amd64`, `linux/arm64` |
 | Base image | `nvcr.io/nvidia/pytorch:26.06-py3` |
 | Default user / command | `root` / `/bin/bash` (preconfigured `luciole` user: UID/GID `1000`, passwordless `sudo`) |
-| Default SSH mode | `key-only` (`DEFAULT_USER=luciole`; starts even without `authorized_keys`; root SSH disabled) |
+| Default SSH mode | `key-only` (`SSH_USER=luciole`; starts even without `authorized_keys`; root SSH disabled) |
 | Smoke policy | Advisory (assertion failures reported without blocking publication) |
 
 ## Quick Start
@@ -50,7 +50,7 @@ micromamba run -p "$HOME/envs/tools" python --version
 
 ### User Identity & SSH
 
-The Dockerfile `USER` controls container command identity (even if `ENTRYPOINT` is overridden), while the shared entrypoint (`/usr/local/bin/docker-entrypoint`) manages `sshd` based on `SSH_MODE` and `DEFAULT_USER` (`APP_USER` is descriptive metadata only).
+The Dockerfile `USER` controls container command identity (even if `ENTRYPOINT` is overridden), while the shared entrypoint (`/usr/local/bin/docker-entrypoint`) manages `sshd` based on `SSH_MODE` and `SSH_USER`.
 
 - **Key-only login (default `SSH_MODE=key-only`):** Add your public key to `/home/luciole/.ssh/authorized_keys` (via `docker exec` or a host mount; use `0700` for `.ssh` and `0600` for `authorized_keys`). If `authorized_keys` is missing or empty, the container logs a notice and still starts.
 - **Password login:** The `luciole` account starts locked with no baked-in password. Pass `-e SSH_MODE=password`, mount a non-empty secret file with restricted permissions, and point `SSH_PASSWORD_FILE` to it:
@@ -65,7 +65,7 @@ The Dockerfile `USER` controls container command identity (even if `ENTRYPOINT` 
   ```
 
 - **Disable SSH:** Pass `-e SSH_MODE=disabled` when SSH is not needed.
-- **Root SSH:** Disabled by default (`DEFAULT_USER=luciole`). Setting `DEFAULT_USER=root` allows root SSH (`/root/.ssh/authorized_keys` in `key-only` mode, or a required non-empty `SSH_PASSWORD_FILE` in `password` mode). Only publish port 22 on trusted interfaces.
+- **Root SSH:** Disabled by default (`SSH_USER=luciole`). Setting `SSH_USER=root` allows root SSH (`/root/.ssh/authorized_keys` in `key-only` mode, or a required non-empty `SSH_PASSWORD_FILE` in `password` mode). Only publish port 22 on trusted interfaces.
 
 ## Build & Test Locally
 

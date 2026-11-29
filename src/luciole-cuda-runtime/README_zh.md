@@ -12,7 +12,7 @@ CUDA 运行时镜像，在 [luciole-cuda-base](../luciole-cuda-base/README_zh.md
 | 支持平台 | `linux/amd64`、`linux/arm64` |
 | 基础镜像 | [luciole-cuda-base](../luciole-cuda-base/README_zh.md)（`pytorch26.06-py3`） |
 | 默认用户 / 工作目录 / Shell | `luciole`（`1000:1000`，免密 `sudo`）/ `/home/luciole` / `/bin/bash` |
-| 默认 SSH 模式 | `key-only`（`DEFAULT_USER=luciole`；未配置 `authorized_keys` 时仍正常启动；默认禁止 root SSH） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=luciole`；未配置 `authorized_keys` 时仍正常启动；默认禁止 root SSH） |
 | 烟测策略 | 必须通过（Required，断言失败将阻断发布） |
 
 ## 快速开始
@@ -46,7 +46,7 @@ ROS 2 不会自动加载，使用前请运行 `source /opt/ros/jazzy/setup.bash`
 
 ### 用户身份与 SSH
 
-容器命令由 Dockerfile `USER` 以 `luciole` 身份运行（`APP_USER` 仅作描述性元数据；需要 root 会话时请显式传入 `--user root`）。共享入口脚本（`/usr/local/bin/docker-entrypoint`）负责管理 `sshd`：
+容器命令由 Dockerfile `USER` 以 `luciole` 身份运行（需要 root 会话时请显式传入 `--user root`）。共享入口脚本（`/usr/local/bin/docker-entrypoint`）按 `SSH_MODE` 与 `SSH_USER` 管理 `sshd`：
 
 - **公钥登录（默认 `SSH_MODE=key-only`）：** 将公钥写入 `/home/luciole/.ssh/authorized_keys`（`.ssh` 权限 `0700`，`authorized_keys` 权限 `0600`）。公钥文件缺失或为空时仅记录提示，不影响容器启动。
 - **密码登录：** 传入 `-e SSH_MODE=password`，挂载权限受限的非空密码文件并设置 `SSH_PASSWORD_FILE`：
@@ -61,7 +61,7 @@ ROS 2 不会自动加载，使用前请运行 `source /opt/ros/jazzy/setup.bash`
   ```
 
 - **关闭 SSH：** 传入 `-e SSH_MODE=disabled`。
-- **Root SSH：** 默认禁止（`DEFAULT_USER=luciole`）。如需覆盖配置，参见 [luciole-cuda-base SSH 说明](../luciole-cuda-base/README_zh.md#用户身份与-ssh)。Compose 默认映射 `2222:22`，不内置凭据。
+- **Root SSH：** 默认禁止（`SSH_USER=luciole`）。如需覆盖配置，参见 [luciole-cuda-base SSH 说明](../luciole-cuda-base/README_zh.md#用户身份与-ssh)。Compose 默认映射 `2222:22`，不内置凭据。
 
 ## 本地构建与测试
 

@@ -12,7 +12,7 @@
 | 支持平台 | `linux/arm64` |
 | 基础镜像 | [luciole-ascend](../luciole-ascend/README_zh.md)（`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`） |
 | 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（继承自父镜像） |
-| 默认 SSH 模式 | `key-only`（`DEFAULT_USER=root`，继承自父镜像） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=root`，继承自父镜像） |
 | 软件源 | 保持上游 `apt` 与 `pip` 源 |
 | 烟测策略 | 必须通过（仅需 CPU；NPU 与 FLA 硬件验证需在宿主机单独运行） |
 

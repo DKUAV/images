@@ -12,7 +12,7 @@ Interactive CUDA development image extending [luciole-cuda-base](../luciole-cuda
 | Platforms | `linux/amd64`, `linux/arm64` |
 | Base image | [luciole-cuda-base](../luciole-cuda-base/README.md) (`pytorch26.06-py3`) |
 | Default user / workdir / shell | `luciole` (`1000:1000`, passwordless `sudo`) / `/home/luciole` / `/bin/zsh` |
-| Default SSH mode | `key-only` (`DEFAULT_USER=luciole`; starts even without `authorized_keys`; root SSH disabled) |
+| Default SSH mode | `key-only` (`SSH_USER=luciole`; starts even without `authorized_keys`; root SSH disabled) |
 | Smoke policy | Required (assertion failures block publication) |
 
 ## Quick Start
@@ -52,7 +52,7 @@ docker compose exec -T app python -c 'import torch; assert torch.cuda.is_availab
 
 ### User Identity & SSH
 
-Container commands run as `luciole` via Dockerfile `USER` (`APP_USER` is descriptive metadata only; pass `--user root` for an explicit root session). The shared entrypoint (`/usr/local/bin/docker-entrypoint`) manages `sshd`:
+Container commands run as `luciole` via Dockerfile `USER` (pass `--user root` for an explicit root session). The shared entrypoint (`/usr/local/bin/docker-entrypoint`) manages `sshd` using `SSH_MODE` and `SSH_USER`:
 
 - **Key-only login (default `SSH_MODE=key-only`):** Place your public key in `/home/luciole/.ssh/authorized_keys` (`0700` on `.ssh`, `0600` on `authorized_keys`). Missing or empty key files log a notice without blocking startup.
 - **Password login:** Pass `-e SSH_MODE=password`, mount a non-empty, permission-restricted secret file, and set `SSH_PASSWORD_FILE`:
@@ -67,7 +67,7 @@ Container commands run as `luciole` via Dockerfile `USER` (`APP_USER` is descrip
   ```
 
 - **Disable SSH:** Set `-e SSH_MODE=disabled`.
-- **Root SSH:** Disabled by default (`DEFAULT_USER=luciole`). See [luciole-cuda-base SSH notes](../luciole-cuda-base/README.md#user-identity--ssh) for root override details. Compose maps port `2222:22` without supplying credentials.
+- **Root SSH:** Disabled by default (`SSH_USER=luciole`). See [luciole-cuda-base SSH notes](../luciole-cuda-base/README.md#user-identity--ssh) for root override details. Compose maps port `2222:22` without supplying credentials.
 
 ## Build & Test Locally
 

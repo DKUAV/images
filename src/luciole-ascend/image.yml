@@ -37,7 +37,7 @@ variants:
     image: ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
     digest: null
   build_args:
-    DEFAULT_USER: root
+    SSH_USER: root
     TZ: Asia/Shanghai
     SYSTEM_UPGRADE: false
     CMAKE_VERSION: 4.3.2

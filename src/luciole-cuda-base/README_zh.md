@@ -12,7 +12,7 @@
 | 支持平台 | `linux/amd64`、`linux/arm64` |
 | 基础镜像 | `nvcr.io/nvidia/pytorch:26.06-py3` |
 | 默认用户 / 命令 | `root` / `/bin/bash`（内置 `luciole` 用户：UID/GID `1000`，免密 `sudo`） |
-| 默认 SSH 模式 | `key-only`（`DEFAULT_USER=luciole`；未配置 `authorized_keys` 时仍正常启动；默认禁止 root SSH） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=luciole`；未配置 `authorized_keys` 时仍正常启动；默认禁止 root SSH） |
 | 烟测策略 | 仅报告断言失败（Advisory，不阻断发布） |
 
 ## 快速开始
@@ -50,7 +50,7 @@ micromamba run -p "$HOME/envs/tools" python --version
 
 ### 用户身份与 SSH
 
-容器命令的执行身份由 Dockerfile `USER` 决定（即使覆盖 `ENTRYPOINT` 也生效）；共享入口脚本（`/usr/local/bin/docker-entrypoint`）按 `SSH_MODE` 与 `DEFAULT_USER` 启动 `sshd`（`APP_USER` 仅作描述性元数据）。
+容器命令的执行身份由 Dockerfile `USER` 决定（即使覆盖 `ENTRYPOINT` 也生效）；共享入口脚本（`/usr/local/bin/docker-entrypoint`）按 `SSH_MODE` 与 `SSH_USER` 启动 `sshd`。
 
 - **公钥登录（默认 `SSH_MODE=key-only`）：** 通过 `docker exec` 或宿主机挂载将公钥写入 `/home/luciole/.ssh/authorized_keys`（`.ssh` 权限 `0700`，`authorized_keys` 权限 `0600`）。文件缺失或为空时容器会记录提示并继续启动。
 - **密码登录：** `luciole` 账户默认锁定且无内置密码。传入 `-e SSH_MODE=password`，挂载权限受限的非空密码文件并设置 `SSH_PASSWORD_FILE`：
@@ -65,7 +65,7 @@ micromamba run -p "$HOME/envs/tools" python --version
   ```
 
 - **关闭 SSH：** 无需 SSH 时传入 `-e SSH_MODE=disabled`。
-- **Root SSH：** 默认禁止（`DEFAULT_USER=luciole`）。设为 `DEFAULT_USER=root` 时，公钥模式读取 `/root/.ssh/authorized_keys`，密码模式必须挂载非空 `SSH_PASSWORD_FILE`。仅在可信网络暴露 22 端口。
+- **Root SSH：** 默认禁止（`SSH_USER=luciole`）。设为 `SSH_USER=root` 时，公钥模式读取 `/root/.ssh/authorized_keys`，密码模式必须挂载非空 `SSH_PASSWORD_FILE`。仅在可信网络暴露 22 端口。
 
 ## 本地构建与测试
 

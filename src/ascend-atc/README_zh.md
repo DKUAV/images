@@ -12,7 +12,7 @@
 | 支持平台 | `linux/arm64` |
 | 基础镜像 | `quay.io/ascend/cann:8.5.0-910b-ubuntu22.04-py3.11`（在 `image.yml` 中固定 digest） |
 | 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（自动加载 CANN；支持 `zsh -l`） |
-| 默认 SSH 模式 | `key-only`（`DEFAULT_USER=root`；未配置 `authorized_keys` 时仍正常启动） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=root`；未配置 `authorized_keys` 时仍正常启动） |
 | 烟测策略 | 必须通过（仅需 CPU；验证 `Ascend910B2` 与 `Ascend310B4` 的浮点与 INT8 OM 编译） |
 
 ## 快速开始
@@ -112,7 +112,7 @@ docker run --pull=never --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH
 
 ### 5. SSH 登录
 
-容器入口先加载 CANN，再以默认 `key-only` 模式为 `DEFAULT_USER`（默认 `root`）启动 `sshd`。以下示例仅在宿主机回环地址开放 SSH：
+容器入口先加载 CANN，再以默认 `key-only` 模式为 `SSH_USER`（默认 `root`）启动 `sshd`。以下示例仅在宿主机回环地址开放 SSH：
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"
