@@ -8,9 +8,9 @@ ARM64 Ascend 910B inference server base image derived from [ascend-peft](../asce
 
 | Property | Value |
 | --- | --- |
-| Registry | `ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12` |
+| Registry | `ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` |
 | Platform | `linux/arm64` |
-| Base image | [ascend-peft](../ascend-peft/README.md) (`2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12`) |
+| Base image | [ascend-peft](../ascend-peft/README.md) (`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`) |
 | Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (inherited) |
 | Default SSH mode | `key-only` (`SSH_USER=root`, inherited) |
 | Smoke policy | Required (CPU-only; run NPU & service integration checks separately on an NPU host) |
@@ -20,7 +20,7 @@ ARM64 Ascend 910B inference server base image derived from [ascend-peft](../asce
 Requires an ARM64 host with Ascend 910B driver and Ascend Docker Runtime (see [Ascend runtime guide](../luciole-ascend/README.md#running-with-an-npu)). Supply your application code and startup command when running in production (MinIO object storage runs separately):
 
 ```bash
-IMAGE=ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12
+IMAGE=ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
 docker pull "$IMAGE"
 
 # Interactive shell without SSH
@@ -58,7 +58,7 @@ Run from the repository root on a native ARM64 host (builds and tests local `luc
 git submodule update --init --recursive
 uv sync --locked --extra dev
 source .venv/bin/activate
-python -m image_kit plan --target ascend-torch-infer-server/2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12 --output build-plan.json
+python -m image_kit plan --target ascend-torch-infer-server/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
 revision=$(git rev-parse HEAD)
 python -m image_kit bake --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/arm64 --mode load --output docker-bake.load.json

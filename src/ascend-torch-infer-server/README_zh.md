@@ -8,9 +8,9 @@
 
 | 属性 | 说明 |
 | --- | --- |
-| 镜像地址 | `ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12` |
+| 镜像地址 | `ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` |
 | 支持平台 | `linux/arm64` |
-| 基础镜像 | [ascend-peft](../ascend-peft/README_zh.md)（`2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12`） |
+| 基础镜像 | [ascend-peft](../ascend-peft/README_zh.md)（`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`） |
 | 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（继承自父镜像） |
 | 默认 SSH 模式 | `key-only`（`SSH_USER=root`，继承自父镜像） |
 | 烟测策略 | 必须通过（仅需 CPU；NPU 与服务集成测试需在宿主机单独运行） |
@@ -20,7 +20,7 @@
 宿主机需具备昇腾 910B 驱动与 Ascend Docker Runtime（详见 [Ascend 运行指南](../luciole-ascend/README_zh.md#使用-npu)）。生产运行时请挂载应用代码并指定启动命令（MinIO 对象存储需单独部署）：
 
 ```bash
-IMAGE=ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12
+IMAGE=ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
 docker pull "$IMAGE"
 
 # 无 SSH 的交互式会话
@@ -58,7 +58,7 @@ docker compose -f src/ascend-torch-infer-server/docker-compose.yml up -d
 git submodule update --init --recursive
 uv sync --locked --extra dev
 source .venv/bin/activate
-python -m image_kit plan --target ascend-torch-infer-server/2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12 --output build-plan.json
+python -m image_kit plan --target ascend-torch-infer-server/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
 revision=$(git rev-parse HEAD)
 python -m image_kit bake --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/arm64 --mode load --output docker-bake.load.json

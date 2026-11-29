@@ -8,7 +8,7 @@
 
 | 属性 | 说明 |
 | --- | --- |
-| 镜像地址 | `ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12` |
+| 镜像地址 | `ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` |
 | 支持平台 | `linux/arm64` |
 | 基础镜像 | [luciole-ascend](../luciole-ascend/README_zh.md)（`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`） |
 | 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（继承自父镜像） |
@@ -23,7 +23,7 @@
 宿主机需具备昇腾 910B 驱动与 Ascend Docker Runtime（详见[父镜像运行指南](../luciole-ascend/README_zh.md#使用-npu)）：
 
 ```bash
-IMAGE=ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12
+IMAGE=ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
 docker pull "$IMAGE"
 
 # 无 SSH 的交互式会话
@@ -116,7 +116,7 @@ python3 -m pip install --no-index --no-deps --no-build-isolation --editable .
 git submodule update --init --recursive
 uv sync --locked --extra dev
 source .venv/bin/activate
-python -m image_kit plan --target ascend-peft/2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12 --output build-plan.json
+python -m image_kit plan --target ascend-peft/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
 revision=$(git rev-parse HEAD)
 python -m image_kit bake --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/arm64 --mode load --output docker-bake.load.json

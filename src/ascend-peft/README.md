@@ -8,7 +8,7 @@ ARM64 Ascend 910B fine-tuning and model visualization image derived from [luciol
 
 | Property | Value |
 | --- | --- |
-| Registry | `ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12` |
+| Registry | `ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` |
 | Platform | `linux/arm64` |
 | Base image | [luciole-ascend](../luciole-ascend/README.md) (`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`) |
 | Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (inherited) |
@@ -23,7 +23,7 @@ ARM64 Ascend 910B fine-tuning and model visualization image derived from [luciol
 Requires an ARM64 host with Ascend 910B driver and Ascend Docker Runtime (see [parent runtime guide](../luciole-ascend/README.md#running-with-an-npu)):
 
 ```bash
-IMAGE=ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12
+IMAGE=ghcr.io/dkuav/ascend-peft:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
 docker pull "$IMAGE"
 
 # Interactive shell without SSH
@@ -116,7 +116,7 @@ Run from the repository root on a native ARM64 host (builds and tests local `luc
 git submodule update --init --recursive
 uv sync --locked --extra dev
 source .venv/bin/activate
-python -m image_kit plan --target ascend-peft/2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12 --output build-plan.json
+python -m image_kit plan --target ascend-peft/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
 revision=$(git rev-parse HEAD)
 python -m image_kit bake --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/arm64 --mode load --output docker-bake.load.json

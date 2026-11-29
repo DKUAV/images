@@ -5,22 +5,6 @@ dockerfile: src/ascend-atc/Dockerfile
 context: .
 platforms:
 - linux/arm64
-inputs:
-- src/_assets/ascend-python-dev-requirements.txt
-- src/_assets/ascend-vision-requirements.txt
-- src/_assets/onnx-requirements.txt
-- src/ascend-atc/atc-requirements.txt
-- src/ascend-atc/requirements.txt
-- src/ascend-atc/service-requirements.txt
-- src/ascend-atc/calibration.cfg
-- src/ascend-atc/entrypoint.sh
-- vendor/image-kit/scripts/dev/dev-tools.sh
-- vendor/image-kit/scripts/dev/micromamba.sh
-- vendor/image-kit/scripts/dev/devshell.sh
-- vendor/image-kit/scripts/integrations/ascend-environment.sh
-- vendor/image-kit/scripts/system/ssh.sh
-- vendor/image-kit/scripts/system/finalize-mirror.sh
-- vendor/image-kit/assets/docker-entrypoint.sh
 publish: true
 variants:
 - id: 8.5.0-910b-ubuntu22.04-py3.11
@@ -35,7 +19,6 @@ variants:
   - library: src/_tests/_lib.sh
     script: src/_tests/smoke-ascend-atc.sh
     inputs:
-    - src/_tests/_lib.sh
     - src/_tests/ascend-python-tools.sh
     - src/_tests/onnx-tools.sh
     policy: required

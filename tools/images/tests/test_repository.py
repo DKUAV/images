@@ -161,7 +161,7 @@ def test_real_repository_contracts() -> None:
     [
         ("account", "USERNAME must match"),
         ("argument", "not declared"),
-        ("copy", "missing from inputs"),
+        ("copy", "input must match files"),
     ],
 )
 def test_repository_wiring(tmp_path: Path, change: str, message: str) -> None:

@@ -5,31 +5,6 @@ dockerfile: src/luciole-ascend/Dockerfile
 context: .
 platforms:
 - linux/arm64
-inputs:
-- src/luciole-ascend/ais-bench-requirements.txt
-- src/luciole-ascend/amct-requirements.txt
-- src/luciole-ascend/python-requirements.txt
-- src/_assets/ascend-python-dev-requirements.txt
-- src/_assets/ascend-vision-requirements.txt
-- src/_assets/onnx-requirements.txt
-- src/_scripts/dev/luciole-dev-tools.sh
-- vendor/image-kit/scripts/system/system.sh
-- vendor/image-kit/scripts/python/python-install.sh
-- vendor/image-kit/assets/ascend-pip-check.sh
-- vendor/image-kit/assets/python-dev-requirements.txt
-- vendor/image-kit/scripts/python/ascend-pip-packages.sh
-- vendor/image-kit/scripts/python/ascend-python-packages.sh
-- vendor/image-kit/scripts/dev/dev-tools.sh
-- vendor/image-kit/scripts/dev/cmake.sh
-- vendor/image-kit/scripts/dev/micromamba.sh
-- vendor/image-kit/scripts/system/user.sh
-- vendor/image-kit/scripts/system/ssh.sh
-- vendor/image-kit/scripts/system/workspace.sh
-- vendor/image-kit/scripts/dev/devshell.sh
-- vendor/image-kit/scripts/integrations/ascend-environment.sh
-- vendor/image-kit/scripts/system/finalize-mirror.sh
-- vendor/image-kit/assets/docker-entrypoint.sh
-- vendor/image-kit/assets/ascend-entrypoint.sh
 publish: true
 variants:
 - id: 2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
@@ -52,7 +27,6 @@ variants:
   - library: src/_tests/_lib.sh
     script: src/_tests/smoke-ascend.sh
     inputs:
-    - src/_tests/_lib.sh
     - src/_tests/ascend-python-tools.sh
     - src/_tests/npu-ascend.sh
     - src/_tests/onnx-tools.sh

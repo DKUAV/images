@@ -166,8 +166,8 @@ graph LR
 ## 新增或修改镜像
 
 1. 在 `src/<image>/` 下创建小写连字符命名的目录，包含 `Dockerfile`、`image.yml`、可选的 `docker-compose.yml`，以及互链的中英文 `README.md` / `README_zh.md`。
-2. 在 `image.yml` 中声明基础镜像、平台、构建参数、每个复制的输入文件及烟测契约（无需修改 CI 工作流矩阵）。
-3. 独立共享脚本保持相邻的 `COPY + RUN` 写法；烟测脚本放在 `src/_tests/`，并将 `_lib.sh` 同时声明在 `library` 和 `inputs` 中。
+2. 在 `image.yml` 中声明基础镜像、平台、构建参数与烟测契约（`Dockerfile` 中非 `--from` 的 `COPY` 文件与 `tests[].library` 会自动纳入变更检测，无需修改 CI 工作流矩阵）。
+3. 独立共享脚本保持相邻的 `COPY + RUN` 写法；烟测脚本放在 `src/_tests/`，在 `library` 中声明 `_lib.sh`（若额外 `source` 其他辅助脚本，再填到 `tests[].inputs`）。
 4. 在仓库根目录运行完整本地检查：
 
 ```bash

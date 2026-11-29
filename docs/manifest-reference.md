@@ -35,12 +35,12 @@ python -m tools.check_repository
 In addition to `image-kit` schema and graph validation, Luciole enforces:
 
 - **Account consistency:** Child `USERNAME` build arguments must match their internal parent.
-- **Dockerfile wiring:** Every variant `build_args` key (plus `BASE_IMAGE`) must be declared with `ARG` in the Dockerfile, and every non-`--from` `COPY` source must be an individual file listed in `inputs`.
+- **Dockerfile wiring:** Every variant `build_args` key (plus `BASE_IMAGE`) must be declared with `ARG` in the Dockerfile, and every non-`--from` `COPY` source must be an individual file (automatically extracted into change-detection `inputs` by `image-kit`; top-level `inputs` in `image.yml` is only needed for extra non-`COPY` files).
 - **Documentation parity:** Root and per-image `README.md` / `README_zh.md` pairs must exist, cross-link each other, and have no broken local Markdown links; `docs/` must remain English-only.
 
 ### Smoke Test Contracts
 
-- Smoke scripts live under `src/_tests/` and declare `library: src/_tests/_lib.sh` alongside all sourced files in `tests[].inputs`.
+- Smoke scripts live under `src/_tests/` and declare `library: src/_tests/_lib.sh` (automatically included in change detection); list any additional sourced helpers in `tests[].inputs`.
 - CUDA tests use `entrypoint: image`; Ascend tests use `entrypoint: bash` to restore the CANN environment before testing the real entrypoint and SSH modes.
 - `luciole-cuda-base` uses `policy: advisory`; all other images use `policy: required`.
 

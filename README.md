@@ -166,8 +166,8 @@ Legacy global aliases (`latest`, `main`, bare SHA) are no longer updated; histor
 ## Adding or Modifying an Image
 
 1. Create a lowercase, hyphenated directory under `src/<image>/` with a `Dockerfile`, `image.yml`, optional `docker-compose.yml`, and cross-linked `README.md` / `README_zh.md`.
-2. Declare the base, platforms, build arguments, every copied input file, and smoke tests in `image.yml` (no CI workflow edits needed).
-3. Keep independent shared scripts in adjacent `COPY + RUN` pairs; place smoke scripts under `src/_tests/` and declare `_lib.sh` as both `library` and `inputs`.
+2. Declare the base, platforms, build arguments, and smoke tests in `image.yml` (non-`--from` `COPY` inputs from `Dockerfile` and `tests[].library` are tracked automatically; no CI workflow edits needed).
+3. Keep independent shared scripts in adjacent `COPY + RUN` pairs; place smoke scripts under `src/_tests/` and declare `_lib.sh` in `library` (add any extra sourced test helpers under `tests[].inputs`).
 4. Verify locally from the repository root:
 
 ```bash

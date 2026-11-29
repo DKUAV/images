@@ -5,14 +5,9 @@ dockerfile: src/ascend-peft/Dockerfile
 context: .
 platforms:
 - linux/arm64
-inputs:
-- src/_assets/ascend-vision-requirements.txt
-- src/ascend-peft/requirements.txt
-- vendor/image-kit/assets/python-dev-requirements.txt
-- vendor/image-kit/scripts/system/finalize-mirror.sh
 publish: true
 variants:
-- id: 2.10.0.post7-cann9.2.0-peft-910b-ubuntu22.04-py3.12
+- id: 2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
   base:
     target: luciole-ascend/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
     context: ascend_base
@@ -21,7 +16,6 @@ variants:
   - library: src/_tests/_lib.sh
     script: src/_tests/smoke-ascend.sh
     inputs:
-    - src/_tests/_lib.sh
     - src/_tests/ascend-python-tools.sh
     - src/_tests/npu-ascend.sh
     - src/_tests/onnx-tools.sh
@@ -29,7 +23,5 @@ variants:
     entrypoint: bash
   - library: src/_tests/_lib.sh
     script: src/_tests/smoke-ascend-peft.sh
-    inputs:
-    - src/_tests/_lib.sh
     policy: required
     entrypoint: bash

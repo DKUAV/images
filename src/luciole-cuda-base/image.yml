@@ -6,23 +6,6 @@ context: .
 platforms:
 - linux/amd64
 - linux/arm64
-inputs:
-- src/_scripts/dev/luciole-dev-tools.sh
-- src/_scripts/python/luciole-cuda-pip-packages.sh
-- src/_assets/luciole-cuda-requirements.txt
-- vendor/image-kit/scripts/system/system.sh
-- vendor/image-kit/scripts/dev/dev-tools.sh
-- vendor/image-kit/scripts/integrations/wslg.sh
-- vendor/image-kit/scripts/python/cuda-pip-packages.sh
-- vendor/image-kit/assets/python-dev-requirements.txt
-- vendor/image-kit/scripts/dev/cmake.sh
-- vendor/image-kit/scripts/dev/micromamba.sh
-- vendor/image-kit/scripts/libraries/libdatachannel.sh
-- vendor/image-kit/scripts/libraries/rpclib.sh
-- vendor/image-kit/scripts/libraries/iceoryx.sh
-- vendor/image-kit/scripts/system/ssh.sh
-- vendor/image-kit/scripts/system/user.sh
-- vendor/image-kit/assets/docker-entrypoint.sh
 publish: true
 variants:
 - id: pytorch26.06-py3
@@ -46,7 +29,5 @@ variants:
   tests:
   - library: src/_tests/_lib.sh
     script: src/_tests/smoke-base.sh
-    inputs:
-    - src/_tests/_lib.sh
     policy: advisory
     entrypoint: image
