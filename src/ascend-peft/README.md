@@ -86,7 +86,7 @@ docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=dis
 docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
 ```
 
-See the [parent runtime guide](../luciole-ascend/README.md#running-with-an-npu) for host driver/runtime requirements and SSH credentials. The local [Compose configuration](docker-compose.yml) runs the published child, exposes SSH on port 8101, mounts `./mount` at `/work`, and defaults to eight visible NPUs. Set `ASCEND_VISIBLE_DEVICES` for your host. Set `SSH_CONFIG_DIR` to an existing host directory containing a nonempty `authorized_keys`; the directory and file must be root-owned with modes `0700` and `0600`. The directory is mounted read-only at `/root/.ssh`.
+See the [parent runtime guide](../luciole-ascend/README.md#running-with-an-npu) for host driver/runtime requirements and SSH credentials. The local [Compose configuration](docker-compose.yml) runs the published child, exposes SSH on port 8101, mounts `./mount` at `/work`, and defaults to eight visible NPUs. Set `ASCEND_VISIBLE_DEVICES` for your host. Set `SSH_CONFIG_DIR` to an existing host directory, which is mounted read-only at `/root/.ssh`. For SSH login, add your public key to `authorized_keys` on the host before or after startup. Use root ownership and modes `0700` and `0600` for the directory and file.
 
 ```bash
 export SSH_CONFIG_DIR=/srv/ascend-peft/ssh

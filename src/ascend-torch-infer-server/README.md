@@ -10,7 +10,7 @@ Before installing into the default Python environment, the Dockerfile records al
 
 This image inherits micromamba, AMCT, the ONNX tools, MindStudio Probe and AIS Bench with `aclruntime` from `luciole-ascend`. The required smoke tests exercise the ONNX tools on CPU and check the development and vision packages in each Python environment. [Model compilation and deployment guide](../luciole-ascend/README.md#model-compilation-and-deployment)
 
-Root, `HOME=/root`, `/work`, the Ascend entrypoint and key-only SSH are inherited. See the [Ascend runtime guide](../luciole-ascend/README.md#running-with-an-npu) for host runtime and driver requirements and SSH credentials.
+Root, `HOME=/root`, `/work`, the Ascend entrypoint and key-only SSH are inherited. The container can start before any SSH key is configured. See the [Ascend runtime guide](../luciole-ascend/README.md#running-with-an-npu) for host runtime and driver requirements and SSH credentials.
 
 ## Build and test
 

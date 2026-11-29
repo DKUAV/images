@@ -3,7 +3,7 @@
 # Sourced after _lib.sh by tools.images test.
 set -uo pipefail
 
-# The Bash test override avoids starting key-only SSH without a mounted public key.
+# The Bash test override lets the smoke test exercise the SSH modes independently.
 # Source the installed login environment; test the real vendor wrapper below.
 # shellcheck disable=SC1091
 source /etc/profile.d/ascend-dev.sh
@@ -56,7 +56,10 @@ header "Entrypoint and SSH modes"
 assert_cmd "shared entrypoint executable" test -x /usr/local/bin/docker-entrypoint
 assert_cmd "Ascend entrypoint executable" test -x /usr/local/bin/ascend-entrypoint
 assert_cmd "disabled mode accepts command" env SSH_MODE=disabled /usr/local/bin/ascend-entrypoint true
-assert_cmd_contains "key-only requires key" "requires a non-empty" bash -c 'SSH_MODE=key-only /usr/local/bin/ascend-entrypoint true 2>&1 || true'
+assert_cmd "no SSH keys preconfigured" test ! -s /root/.ssh/authorized_keys
+assert_cmd_contains "key-only accepts a command before keys are configured" "command-executed" /usr/local/bin/ascend-entrypoint echo command-executed
+assert_cmd "key-only sshd running without keys" pgrep -x sshd
+pkill -x sshd || true
 key_directory=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -f "${key_directory}/id_ed25519"
 cat "${key_directory}/id_ed25519.pub" >/root/.ssh/authorized_keys

@@ -333,11 +333,8 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
         '\nDEFAULT_USER="$1"; SSH_MODE="$2"; TEST_KEY="$3"; SSH_PASSWORD_FILE="$4"\n'
     )
     setup += "shift 4; unset BASH_ENV\n"
-    result = run_script(
-        bash,
-        preamble + setup + entrypoint,
-        [user, mode, key.as_posix(), password.as_posix(), "echo", "command-executed"],
-    )
+    args = [user, mode, key.as_posix(), password.as_posix(), "echo", "command-executed"]
+    result = run_script(bash, preamble + setup + entrypoint, args)
     assert result.returncode == 0, result.stderr
     assert "command-executed" in result.stdout
     if mode != "disabled":
@@ -355,37 +352,16 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
 
     if mode == "key-only":
         key.write_text("", encoding="utf-8")
-        result = run_script(
-            bash,
-            preamble + setup + entrypoint,
-            [
-                user,
-                mode,
-                key.as_posix(),
-                password.as_posix(),
-                "echo",
-                "command-executed",
-            ],
-        )
-        assert result.returncode == 64
-        assert "requires a non-empty" in result.stderr
-        assert "command-executed" not in result.stdout
-        result = run_script(
-            bash,
-            preamble + "\nSSH_ALLOW_EMPTY_AUTHORIZED_KEYS=true\n" + setup + entrypoint,
-            [
-                user,
-                mode,
-                key.as_posix(),
-                password.as_posix(),
-                "echo",
-                "command-executed",
-            ],
-        )
-        assert result.returncode == 0, result.stderr
-        assert "SSH awaits a public key" in result.stderr
-        assert "command-executed" in result.stdout
-        assert "PasswordAuthentication=no" in result.stdout
+        for key_exists in (True, False):
+            if not key_exists:
+                key.unlink()
+            result = run_script(bash, preamble + setup + entrypoint, args)
+            assert result.returncode == 0, result.stderr
+            assert "SSH awaits a public key" in result.stderr
+            assert "command-executed" in result.stdout
+            assert "PasswordAuthentication=no" in result.stdout
+            assert "KbdInteractiveAuthentication=no" in result.stdout
+            assert key.exists() == key_exists
 
 
 @pytest.mark.parametrize("groups", ["", "video,render"])

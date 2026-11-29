@@ -73,17 +73,16 @@ docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=dis
 docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
 ```
 
-The default user is `root`, HOME is `/root`, the work directory is `/work`, and the default command is Bash; the login shell is zsh. The default SSH mode is `key-only`; mount a nonempty `/root/.ssh/authorized_keys` before startup. Password authentication is disabled in this mode. Set `SSH_MODE=disabled` when SSH is unnecessary. Explicit password mode remains available and requires a nonempty runtime-mounted file referenced by `SSH_PASSWORD_FILE`. Root SSH grants full container privileges; publish port 22 only on a trusted interface. No password is stored in image layers.
+The default user is `root`, HOME is `/root`, the work directory is `/work`, and the default command is Bash. The login shell is zsh. The default SSH mode is `key-only`. Add a public key to `/root/.ssh/authorized_keys` before logging in. Set `SSH_MODE=disabled` when SSH is unnecessary. Explicit password mode requires a nonempty runtime-mounted file referenced by `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. Publish port 22 only on a trusted interface.
 
 The Compose example selects `linux/arm64` and `runtime: ascend`, defaults `ASCEND_VISIBLE_DEVICES` to `0,1,2,3,4,5,6,7` when unset or empty, and allocates 8 GiB of shared memory. Override the list for hosts with fewer NPUs or to expose a subset (for example, `0` or `0,1`). The host Ascend runtime supplies the selected NPU devices and driver mounts. It mounts `src/luciole-ascend/mount/` at `/work`, runs `sleep infinity`, and restarts unless stopped. It also maps `host.docker.internal` to the host gateway and enables debugging with `SYS_PTRACE` and `seccomp:unconfined`.
 
-It maps port `2222:22` and mounts an existing SSH configuration directory read-only at `/root/.ssh`. Set `SSH_CONFIG_DIR` to its host path before `docker compose up`; Compose fails if the variable is unset or the source directory is missing. The directory and its `authorized_keys` must be root-owned, with modes `0700` and `0600` respectively. Use a dedicated container directory and copy the client's public key into `authorized_keys`; private keys used to log into this container stay on the client. Empty keys are rejected by default. For example, from the repository root on a Linux host:
+It maps port `8101:22` and mounts `src/luciole-ascend/secret/` at `/root/.ssh`. To enable SSH login, set root ownership and modes `0700` and `0600` on the directory and its `authorized_keys`. Copy the client's public key into `authorized_keys` and keep the private key on the client. Run these commands from the repository root on a Linux host.
 
 ```bash
 docker info --format '{{json .Runtimes}}'  # Confirm that ascend is registered.
-sudo install -d -m 0700 /srv/luciole-ascend/ssh
-sudo install -m 0600 ~/.ssh/id_ed25519.pub /srv/luciole-ascend/ssh/authorized_keys
-export SSH_CONFIG_DIR=/srv/luciole-ascend/ssh
+sudo install -d -m 0700 src/luciole-ascend/secret
+sudo install -m 0600 ~/.ssh/id_ed25519.pub src/luciole-ascend/secret/authorized_keys
 # Optional: export ASCEND_VISIBLE_DEVICES=0,1 to override the eight-NPU default.
 docker compose -f src/luciole-ascend/docker-compose.yml pull
 docker compose -f src/luciole-ascend/docker-compose.yml up -d
@@ -91,15 +90,15 @@ docker compose -f src/luciole-ascend/docker-compose.yml exec app npu-smi info
 docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
 ```
 
-The host directory survives image updates and container replacement. Edit it on the host; the read-only mount prevents changes from inside the container, including updates to SSH client `known_hosts`. Server identity keys live under `/etc/ssh/ssh_host_*`, outside this mount, so preserving the server fingerprint requires separate persistence. Hardware device mounts and runtime registration are host responsibilities.
+The host directory survives image updates and container replacement. Update the mounted `authorized_keys` on the host. Server identity keys live under `/etc/ssh/ssh_host_*`, outside this mount, so preserving the server fingerprint requires separate persistence. Hardware device mounts and runtime registration are host responsibilities.
 
-SSH follows the explicitly selected `DEFAULT_USER`: selecting `root` permits key-only root access with a nonempty `/root/.ssh/authorized_keys` by default; root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. Changing `DEFAULT_USER` at runtime selects the SSH account, not the Dockerfile command user.
+With `DEFAULT_USER=root`, key-only root login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
 
 The shared system installer accepts `--timezone` and `--upgrade`; Dockerfiles pass both values explicitly. The manifest omits UID/GID and supplementary groups for root: the vendor account is neither recreated nor renumbered. Its smoke test starts through Bash, restores the installed vendor environment, and explicitly tests the real Ascend entrypoint and SSH credential policy.
 
 Shared scripts and assets come from the commit-pinned `vendor/image-kit` submodule; Luciole extensions remain in `src/_scripts/` and `src/_assets/`. Manifests declare every copied input. Initialize the component with `git submodule update --init --recursive` before building.
 
-The shared entrypoint is installed as `/usr/local/bin/docker-entrypoint`. Key-only mode requires nonempty `authorized_keys` by default. Explicit `SSH_ALLOW_EMPTY_AUTHORIZED_KEYS=true` allows sshd to start while waiting for a public key to be configured; an empty file does not enable unauthenticated login.
+The shared entrypoint is installed as `/usr/local/bin/docker-entrypoint`. In `key-only` mode, it logs a message if `authorized_keys` is missing or empty and continues startup. Add a public key with `docker exec` when using the image's own `.ssh` directory, or update the mounted file on the host. Use modes `0700` for `.ssh` and `0600` for `authorized_keys`.
 
 image-kit installs `gosu` and `sudo`; local `luciole-dev-tools.sh` adds `landscape-common`. CUDA dev/runtime inherit these tools from the base.
 

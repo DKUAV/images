@@ -51,7 +51,7 @@ The required smoke test starts the developer tools, checks the Python tools in a
 
 ## SSH access
 
-The entrypoint loads CANN and starts SSH in `key-only` mode by default. Mount a nonempty `authorized_keys` for `root` before starting the container. The directory and file must be owned by root and have modes `0700` and `0600`. This example publishes the SSH port on the host's loopback address.
+The entrypoint loads CANN and starts SSH in `key-only` mode by default, including when `authorized_keys` is missing or empty. For SSH login, add your public key with `docker exec` or update the mounted `authorized_keys` on the host. Use root ownership and modes `0700` and `0600` for the directory and file. This example publishes the SSH port on the host's loopback address.
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"
@@ -62,7 +62,7 @@ docker run --pull=never --rm -d -p 127.0.0.1:2222:22 \
 ssh -p 2222 root@127.0.0.1
 ```
 
-Set `SSH_MODE=disabled` for local commands or offline runs that use `--network=none`. The smoke test verifies that default startup requires a key and checks a real public-key login before exercising CANN from the SSH session.
+Set `SSH_MODE=disabled` to skip sshd. The smoke test starts the container command with an empty key file, verifies that SSH refuses the unauthorized key, then adds the public key and exercises CANN over SSH.
 
 ## Convert a floating-point baseline
 

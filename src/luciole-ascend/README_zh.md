@@ -73,17 +73,16 @@ docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=dis
 docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
 ```
 
-默认用户为 `root`，HOME 为 `/root`，工作目录为 `/work`，默认命令是 Bash，登录 shell 为 zsh。SSH 默认模式为 `key-only`，启动前需挂载非空的 `/root/.ssh/authorized_keys`，此模式关闭密码认证。不需要 SSH 时设置 `SSH_MODE=disabled`。显式选择 password 模式仍受支持，但必须在运行时挂载非空密码文件，并由 `SSH_PASSWORD_FILE` 指定容器内路径。root SSH 具有完整容器权限，仅向可信接口发布 22 端口。镜像层中不保存密码。
+默认用户为 `root`，HOME 为 `/root`，工作目录为 `/work`，默认命令是 Bash，登录 shell 为 zsh。SSH 默认模式为 `key-only`。登录前请将公钥添加到 `/root/.ssh/authorized_keys`。不需要 SSH 时设置 `SSH_MODE=disabled`。显式选择密码模式时，必须在运行时挂载非空密码文件，并由 `SSH_PASSWORD_FILE` 指定容器内路径。root SSH 具有完整容器权限，仅向可信接口发布 22 端口。
 
 Compose 示例指定 `linux/arm64` 和 `runtime: ascend`，`ASCEND_VISIBLE_DEVICES` 未设置或为空时默认为 `0,1,2,3,4,5,6,7`，并分配 8 GiB 共享内存。宿主机 NPU 少于八张或只需使用部分设备时，请覆盖此列表（如 `0` 或 `0,1`）。宿主机 Ascend runtime 负责挂载选定的 NPU 设备及驱动。示例将 `src/luciole-ascend/mount/` 挂载到 `/work`，以 `sleep infinity` 保持运行，并在未手动停止时自动重启；同时将 `host.docker.internal` 指向宿主机网关，通过 `SYS_PTRACE` 和 `seccomp:unconfined` 支持调试。
 
-示例映射 `2222:22`，将已有 SSH 配置目录只读挂载到 `/root/.ssh`。执行 `docker compose up` 前，将 `SSH_CONFIG_DIR` 设为该目录的宿主机路径；变量未设置或源目录不存在时 Compose 会报错。目录及其中的 `authorized_keys` 必须由 root 所有，权限分别为 `0700` 和 `0600`。使用容器专用目录，将客户端公钥复制到 `authorized_keys`；登录此容器所用的私钥保留在客户端。默认拒绝空公钥文件。例如，在 Linux 宿主机的仓库根目录执行：
+示例映射 `8101:22`，将 `src/luciole-ascend/secret/` 挂载到 `/root/.ssh`。如需 SSH 登录，请将目录及其中的 `authorized_keys` 设为 root 所有，权限分别为 `0700` 和 `0600`。将客户端公钥复制到 `authorized_keys`，私钥保留在客户端。在 Linux 宿主机的仓库根目录运行以下命令。
 
 ```bash
 docker info --format '{{json .Runtimes}}'  # 确认 ascend runtime 已注册。
-sudo install -d -m 0700 /srv/luciole-ascend/ssh
-sudo install -m 0600 ~/.ssh/id_ed25519.pub /srv/luciole-ascend/ssh/authorized_keys
-export SSH_CONFIG_DIR=/srv/luciole-ascend/ssh
+sudo install -d -m 0700 src/luciole-ascend/secret
+sudo install -m 0600 ~/.ssh/id_ed25519.pub src/luciole-ascend/secret/authorized_keys
 # 可选：export ASCEND_VISIBLE_DEVICES=0,1，覆盖默认的八张 NPU 配置。
 docker compose -f src/luciole-ascend/docker-compose.yml pull
 docker compose -f src/luciole-ascend/docker-compose.yml up -d
@@ -91,15 +90,15 @@ docker compose -f src/luciole-ascend/docker-compose.yml exec app npu-smi info
 docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
 ```
 
-更新镜像或重建容器时，宿主机目录会保留。请在宿主机修改内容；只读挂载不允许容器内写入，包括更新 SSH 客户端的 `known_hosts`。服务端身份密钥位于 `/etc/ssh/ssh_host_*`，不在此挂载范围内；保持服务端指纹不变需要单独持久化。设备挂载和 runtime 注册由宿主机负责。
+更新镜像或重建容器时，宿主机目录会保留。请在宿主机上更新挂载的 `authorized_keys`。服务端身份密钥位于 `/etc/ssh/ssh_host_*`，保持服务端指纹需要单独持久化这些密钥。设备挂载和 runtime 注册由宿主机负责。
 
-SSH 使用显式选择的 `DEFAULT_USER`：选择 `root` 后，公钥模式默认要求非空的 `/root/.ssh/authorized_keys`；root 密码登录必须挂载非空的 `SSH_PASSWORD_FILE`。root SSH 具有完整容器权限。运行时修改 `DEFAULT_USER` 只选择 SSH 账户，不改变 Dockerfile 命令用户。
+设置 `DEFAULT_USER=root` 后，root 公钥登录使用 `/root/.ssh/authorized_keys`。root 密码登录必须挂载非空的 `SSH_PASSWORD_FILE`。root SSH 具有完整容器权限。容器命令的执行用户由 Dockerfile 的 `USER` 决定。
 
 共享系统安装脚本支持 `--timezone` 和 `--upgrade`，Dockerfile 显式传递这两个参数。root 的清单不声明 UID/GID 或附加组，不重建或重新编号厂商账号。烟测通过 Bash 启动，恢复已安装的厂商环境，再显式测试真实 Ascend 入口及 SSH 凭据策略。
 
 共享脚本和资产来自固定提交的 `vendor/image-kit` submodule；Luciole 扩展保留在 `src/_scripts/` 和 `src/_assets/`。清单声明每个复制输入，构建前先执行 `git submodule update --init --recursive`。
 
-共享入口命令安装为 `/usr/local/bin/docker-entrypoint`。公钥模式默认要求非空 `authorized_keys`；显式设置 `SSH_ALLOW_EMPTY_AUTHORIZED_KEYS=true` 时，允许 sshd 先启动，等待后续配置公钥；空文件不允许无密钥登录。
+共享入口命令安装为 `/usr/local/bin/docker-entrypoint`。公钥模式下，`authorized_keys` 缺失或为空时会记录一条提示并继续启动。使用镜像自带的 `.ssh` 时，可通过 `docker exec` 添加公钥。如果使用挂载，请在宿主机上更新公钥文件。`.ssh` 和 `authorized_keys` 的权限分别设为 `0700` 和 `0600`。
 
 公共工具中的 `gosu` 和 `sudo` 由 image-kit 安装，`landscape-common` 由本地 `luciole-dev-tools.sh` 补充；CUDA dev/runtime 从 base 继承。
 

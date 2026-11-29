@@ -86,7 +86,7 @@ docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=dis
 docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
 ```
 
-宿主机驱动、runtime 要求及 SSH 凭据说明见[父镜像运行指南](../luciole-ascend/README_zh.md#使用-npu)。本目录的 [Compose 配置](docker-compose.yml)运行已发布的子镜像，SSH 宿主机端口为 8101，将 `./mount` 挂载到 `/work`，默认暴露八张 NPU。请按宿主机设置 `ASCEND_VISIBLE_DEVICES`。将 `SSH_CONFIG_DIR` 设为已有的宿主机目录，其中必须包含非空 `authorized_keys`；目录和文件需由 root 所有，权限分别为 `0700` 和 `0600`。该目录只读挂载到 `/root/.ssh`。
+宿主机驱动、runtime 要求及 SSH 凭据说明见[父镜像运行指南](../luciole-ascend/README_zh.md#使用-npu)。本目录的 [Compose 配置](docker-compose.yml)运行已发布的子镜像，SSH 宿主机端口为 8101，将 `./mount` 挂载到 `/work`，默认暴露八张 NPU。请按宿主机设置 `ASCEND_VISIBLE_DEVICES`。将 `SSH_CONFIG_DIR` 设为已有的宿主机目录，该目录只读挂载到 `/root/.ssh`。如需 SSH 登录，请在启动前或启动后将公钥添加到宿主机上的 `authorized_keys`。目录和文件由 root 所有，权限分别为 `0700` 和 `0600`。
 
 ```bash
 export SSH_CONFIG_DIR=/srv/ascend-peft/ssh
