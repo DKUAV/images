@@ -53,9 +53,9 @@ docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 
 | 镜像系列 | 默认用户 | HOME / 工作目录 | 默认 `SSH_MODE` | 说明 |
 | --- | --- | --- | --- | --- |
-| `luciole-cuda-base` | `root` | 沿用上游 | `password`（`luciole` 锁定） | 密码登录需挂载 `SSH_PASSWORD_FILE`，或改为 `SSH_MODE=key-only` / `disabled`。 |
-| `luciole-cuda-dev` / `runtime` | `luciole`（1000:1000） | `/home/luciole` | `password`（`luciole` 锁定） | 默认禁止 root SSH 登录（`DEFAULT_USER=luciole`）。`APP_USER` 仅作描述性元数据。 |
-| 昇腾系列镜像 | `root` | `/root`、`/work` | `key-only` | 未配置 `authorized_keys` 时仍正常启动；登录前添加公钥即可。root 密码登录需挂载 `SSH_PASSWORD_FILE`。 |
+| `luciole-cuda-base` | `root` | 沿用上游 | `key-only`（`DEFAULT_USER=luciole`） | 未配置 `authorized_keys` 时仍正常启动；登录前将公钥加入 `/home/luciole/.ssh/authorized_keys`，或传 `SSH_MODE=password` + `SSH_PASSWORD_FILE`。 |
+| `luciole-cuda-dev` / `runtime` | `luciole`（1000:1000） | `/home/luciole` | `key-only`（`DEFAULT_USER=luciole`） | 默认禁止 root SSH 登录。`APP_USER` 仅作描述性元数据。 |
+| 昇腾系列镜像 | `root` | `/root`、`/work` | `key-only`（`DEFAULT_USER=root`） | 未配置 `authorized_keys` 时仍正常启动；登录前添加公钥即可。root 密码登录需传 `SSH_MODE=password` + `SSH_PASSWORD_FILE`。 |
 
 无需 SSH 时传入 `-e SSH_MODE=disabled`。各镜像文档中均提供了可直接使用的 `docker run` 与 `docker compose` 示例。
 
