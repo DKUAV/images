@@ -92,9 +92,9 @@ docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
 
 更新镜像或重建容器时，宿主机目录会保留。请在宿主机上更新挂载的 `authorized_keys`。服务端身份密钥位于 `/etc/ssh/ssh_host_*`，保持服务端指纹需要单独持久化这些密钥。设备挂载和 runtime 注册由宿主机负责。
 
-设置 `DEFAULT_USER=root` 后，root 公钥登录使用 `/root/.ssh/authorized_keys`。root 密码登录必须挂载非空的 `SSH_PASSWORD_FILE`。root SSH 具有完整容器权限。容器命令的执行用户由 Dockerfile 的 `USER` 决定。
+入口脚本仅允许 `DEFAULT_USER` 选定的账号通过 SSH 登录。选择 `DEFAULT_USER=root` 时，公钥登录使用 `/root/.ssh/authorized_keys`。root 密码登录必须挂载非空的 `SSH_PASSWORD_FILE`。root SSH 具有完整容器权限。容器命令的执行用户由 Dockerfile 的 `USER` 决定。
 
-共享系统安装脚本支持 `--timezone` 和 `--upgrade`，Dockerfile 显式传递这两个参数。root 的清单不声明 UID/GID 或附加组，不重建或重新编号厂商账号。烟测通过 Bash 启动，恢复已安装的厂商环境，再显式测试真实 Ascend 入口及 SSH 凭据策略。
+Dockerfile 向共享系统安装脚本显式传递 `--timezone` 和 `--upgrade`。清单省略厂商 root 账号的 UID/GID 和附加组。烟测在 Bash 中恢复已安装的厂商环境并运行实际的 Ascend 入口，验证 SSH 拒绝未配置的密钥，再添加公钥并在成功登录的 root SSH 会话中检查 CANN。
 
 共享脚本和资产来自固定提交的 `vendor/image-kit` submodule；Luciole 扩展保留在 `src/_scripts/` 和 `src/_assets/`。清单声明每个复制输入，构建前先执行 `git submodule update --init --recursive`。
 

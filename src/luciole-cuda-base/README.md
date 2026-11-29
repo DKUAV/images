@@ -103,7 +103,7 @@ ssh -p 2222 luciole@localhost
 
 Before running this example, create a nonempty `$HOME/.config/luciole/ssh-password` file with restricted permissions. The default `SSH_MODE=password` starts sshd, but `luciole` is initially locked. For password access, mount a nonempty secret file and set `SSH_PASSWORD_FILE` to its container path. For key access, set `SSH_MODE=key-only` and add your public key to `/home/luciole/.ssh/authorized_keys` before logging in. Set `SSH_MODE=disabled` when SSH is unnecessary. Root SSH login is disabled with the default `DEFAULT_USER=luciole`; host keys are ensured at container startup. Publish port 22 only on a trusted interface. Compose maps host port 2222 without supplying credentials.
 
-With `DEFAULT_USER=root`, key-only root login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
+The entrypoint allows only the SSH login account selected by `DEFAULT_USER`. For `DEFAULT_USER=root`, key-only login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
 
 ## Known upstream issues
 

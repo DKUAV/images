@@ -51,7 +51,7 @@ docker run --pull=never --rm -it --network=none -e SSH_MODE=disabled \
 
 ## SSH 登录
 
-容器入口先加载 CANN，再以默认的 `key-only` 模式启动 SSH。`authorized_keys` 缺失或为空时仍会启动。如需 SSH 登录，可用 `docker exec` 添加公钥，或在宿主机更新挂载的 `authorized_keys`。目录和文件由 root 所有，权限分别为 `0700` 和 `0600`。以下示例将 SSH 端口映射到宿主机的回环地址。
+容器入口先加载 CANN，再以默认的 `key-only` 模式启动 SSH。`authorized_keys` 缺失或为空时仍会启动。SSH 登录账号由 `DEFAULT_USER` 选定，默认为 root。如需 SSH 登录，可用 `docker exec` 添加公钥，或在宿主机更新挂载的 `authorized_keys`。目录和文件由 root 所有，权限分别为 `0700` 和 `0600`。以下示例将 SSH 端口映射到宿主机的回环地址。
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"

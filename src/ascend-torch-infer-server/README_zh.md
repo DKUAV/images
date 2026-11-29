@@ -10,7 +10,7 @@
 
 本镜像从 `luciole-ascend` 继承 micromamba、AMCT、ONNX 工具、MindStudio Probe、AIS Bench 和 `aclruntime`。必过烟测会在 CPU 上验证 ONNX 工具，并检查每套 Python 环境中的开发和视觉依赖。 [模型编译与部署说明](../luciole-ascend/README_zh.md#模型编译与部署)
 
-镜像继承 root、`HOME=/root`、`/work`、Ascend 入口和公钥 SSH 策略。容器可以在配置公钥前启动。宿主机 runtime、驱动要求和 SSH 凭据说明见 [Ascend 运行指南](../luciole-ascend/README_zh.md#使用-npu)。
+镜像继承 root、`HOME=/root`、`/work`、Ascend 入口和公钥 SSH 策略。容器可以在配置公钥前启动。SSH 登录账号由 `DEFAULT_USER` 选定，默认为 root。宿主机 runtime、驱动要求和 SSH 凭据说明见 [Ascend 运行指南](../luciole-ascend/README_zh.md#使用-npu)。
 
 ## 构建与测试
 

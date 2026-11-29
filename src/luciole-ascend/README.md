@@ -92,9 +92,9 @@ docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
 
 The host directory survives image updates and container replacement. Update the mounted `authorized_keys` on the host. Server identity keys live under `/etc/ssh/ssh_host_*`, outside this mount, so preserving the server fingerprint requires separate persistence. Hardware device mounts and runtime registration are host responsibilities.
 
-With `DEFAULT_USER=root`, key-only root login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
+The entrypoint allows only the SSH login account selected by `DEFAULT_USER`. For `DEFAULT_USER=root`, key-only login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
 
-The shared system installer accepts `--timezone` and `--upgrade`; Dockerfiles pass both values explicitly. The manifest omits UID/GID and supplementary groups for root: the vendor account is neither recreated nor renumbered. Its smoke test starts through Bash, restores the installed vendor environment, and explicitly tests the real Ascend entrypoint and SSH credential policy.
+Dockerfiles pass `--timezone` and `--upgrade` explicitly to the shared system installer. The manifest omits UID/GID and supplementary groups for the vendor root account. The smoke test restores the installed vendor environment in Bash and starts the real Ascend entrypoint. It verifies that SSH rejects an unconfigured key, then adds the key and checks CANN in a successful root SSH session.
 
 Shared scripts and assets come from the commit-pinned `vendor/image-kit` submodule; Luciole extensions remain in `src/_scripts/` and `src/_assets/`. Manifests declare every copied input. Initialize the component with `git submodule update --init --recursive` before building.
 

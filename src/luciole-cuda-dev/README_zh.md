@@ -95,7 +95,7 @@ ssh -p 2222 luciole@localhost
 
 运行上述示例前，请在宿主机创建非空的 `$HOME/.config/luciole/ssh-password` 密码文件并限制其读取权限。默认 `SSH_MODE=password` 会启动 sshd，但 `luciole` 初始锁定。密码登录需挂载非空密码文件并设置 `SSH_PASSWORD_FILE`。使用公钥登录时，设置 `SSH_MODE=key-only`，并在登录前将公钥添加到 `/home/luciole/.ssh/authorized_keys`。不使用 SSH 时设为 `disabled`。默认 `DEFAULT_USER=luciole` 时禁止 root SSH 登录；host key 在容器启动时确保存在。仅向可信接口映射 22 端口。Compose 映射宿主机 2222 端口，但不提供凭据。
 
-设置 `DEFAULT_USER=root` 后，root 公钥登录使用 `/root/.ssh/authorized_keys`。root 密码登录必须挂载非空的 `SSH_PASSWORD_FILE`。root SSH 具有完整容器权限。容器命令的执行用户由 Dockerfile 的 `USER` 决定。
+入口脚本仅允许 `DEFAULT_USER` 选定的账号通过 SSH 登录。选择 `DEFAULT_USER=root` 时，公钥登录使用 `/root/.ssh/authorized_keys`。root 密码登录必须挂载非空的 `SSH_PASSWORD_FILE`。root SSH 具有完整容器权限。容器命令的执行用户由 Dockerfile 的 `USER` 决定。
 
 ## ROS 2 与 WSLg
 

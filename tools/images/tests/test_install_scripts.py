@@ -301,22 +301,33 @@ mock_sshd() { printf '%s\n' "$@"; }
 chpasswd() { cat >/dev/null; }; export -f chpasswd
 """
     config = tmp_path / "sshd.conf"
+    user_config = tmp_path / "sshd-user.conf"
     installer = (ROOT / "vendor/image-kit/scripts/system/ssh.sh").read_text(
         encoding="utf-8"
     )
     installer = installer.replace(
         "/etc/ssh/sshd_config.d/99-dev-image.conf", '"${TEST_CONFIG}"'
-    )
-    # Consume the test output path before the real option parser sees its arguments.
+    ).replace("/etc/ssh/sshd_config.d/99-dev-image-user.conf", '"${TEST_USER_CONFIG}"')
+    # Consume the test output paths before the real option parser sees its arguments.
     result = run_script(
         bash,
-        preamble + '\nTEST_CONFIG="$1"; shift\n' + installer,
-        [config.as_posix(), "--default-user", user, "--mode", mode],
+        preamble + '\nTEST_CONFIG="$1"; TEST_USER_CONFIG="$2"; shift 2\n' + installer,
+        [
+            config.as_posix(),
+            user_config.as_posix(),
+            "--default-user",
+            user,
+            "--mode",
+            mode,
+        ],
     )
     assert result.returncode == 0, result.stderr
     permit = {"disabled": "no", "key-only": "prohibit-password", "password": "yes"}
     expected = permit[mode] if user == "root" else "no"
-    assert f"PermitRootLogin {expected}\n" in config.read_text(encoding="utf-8")
+    settings = config.read_text(encoding="utf-8")
+    assert f"PermitRootLogin {expected}\n" in settings
+    assert "AllowUsers" not in settings
+    assert user_config.read_text(encoding="utf-8") == f"AllowUsers {user}\n"
 
     key = tmp_path / "authorized_keys"
     key.write_text("test public key\n", encoding="utf-8")
@@ -327,30 +338,47 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
     )
     entrypoint = entrypoint.replace("/usr/sbin/sshd", "mock_sshd")
     entrypoint = entrypoint.replace(
+        "/etc/ssh/sshd_config.d/99-dev-image-user.conf", '"${TEST_USER_CONFIG}"'
+    )
+    entrypoint = entrypoint.replace(
         '"${USER_HOME}/.ssh/authorized_keys"', '"${TEST_KEY}"'
     )
     setup = (
         '\nDEFAULT_USER="$1"; SSH_MODE="$2"; TEST_KEY="$3"; SSH_PASSWORD_FILE="$4"\n'
+        'TEST_USER_CONFIG="$5"; shift 5; unset BASH_ENV\n'
     )
-    setup += "shift 4; unset BASH_ENV\n"
-    args = [user, mode, key.as_posix(), password.as_posix(), "echo", "command-executed"]
+    args = [
+        user,
+        mode,
+        key.as_posix(),
+        password.as_posix(),
+        user_config.as_posix(),
+        "echo",
+        "command-executed",
+    ]
     result = run_script(bash, preamble + setup + entrypoint, args)
     assert result.returncode == 0, result.stderr
     assert "command-executed" in result.stdout
     if mode != "disabled":
         assert f"PermitRootLogin={expected}" in result.stdout
+        assert "AllowUsers=" not in result.stdout
 
     if user == "root" and mode == "password":
         result = run_script(
             bash,
             preamble + setup + entrypoint,
-            [user, mode, key.as_posix(), "", "echo", "command-executed"],
+            [*args[:3], "", *args[4:]],
         )
         assert result.returncode == 64
         assert "requires SSH_PASSWORD_FILE" in result.stderr
         assert "command-executed" not in result.stdout
 
     if mode == "key-only":
+        new_user = "luciole" if user == "root" else "root"
+        result = run_script(bash, preamble + setup + entrypoint, [new_user, *args[1:]])
+        assert result.returncode == 0, result.stderr
+        assert "AllowUsers=" not in result.stdout
+        assert user_config.read_text(encoding="utf-8") == f"AllowUsers {new_user}\n"
         key.write_text("", encoding="utf-8")
         for key_exists in (True, False):
             if not key_exists:

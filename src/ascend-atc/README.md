@@ -51,7 +51,7 @@ The required smoke test starts the developer tools, checks the Python tools in a
 
 ## SSH access
 
-The entrypoint loads CANN and starts SSH in `key-only` mode by default, including when `authorized_keys` is missing or empty. For SSH login, add your public key with `docker exec` or update the mounted `authorized_keys` on the host. Use root ownership and modes `0700` and `0600` for the directory and file. This example publishes the SSH port on the host's loopback address.
+The entrypoint loads CANN and starts SSH in `key-only` mode by default, including when `authorized_keys` is missing or empty. It allows the login account selected by `DEFAULT_USER`, which defaults to root. For SSH login, add your public key with `docker exec` or update the mounted `authorized_keys` on the host. Use root ownership and modes `0700` and `0600` for the directory and file. This example publishes the SSH port on the host's loopback address.
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"
