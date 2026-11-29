@@ -31,6 +31,19 @@ docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disa
   bash -s < src/_tests/npu-ascend.sh
 ```
 
+### Running with Docker Compose
+
+The local [docker-compose.yml](docker-compose.yml) runs the published image with `runtime: ascend`, SSH on port `8101:22`, `./mount` at `/work`, eight default visible NPUs, and mounts `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`:
+
+```bash
+export SSH_CONFIG_DIR=/srv/ascend-infer/ssh
+export ASCEND_VISIBLE_DEVICES=0
+sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
+# Optional: add your public key to enable SSH login
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
+docker compose -f src/ascend-torch-infer-server/docker-compose.yml up -d
+```
+
 ## What's Included
 
 - **Inference API additions ([requirements.txt](requirements.txt)):** `flask`, `flask-cors`, and `minio` (MinIO Python SDK).

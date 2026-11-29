@@ -36,7 +36,7 @@ docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disa
 
 ### 使用 Docker Compose（开启 SSH）
 
-目录内的 [docker-compose.yml](docker-compose.yml) 用于直接运行已发布镜像：启用 `runtime: ascend`、分配 `8 GiB` 共享内存、开启 `SYS_PTRACE` / `seccomp:unconfined` 调试能力，挂载 `./mount` 到 `/work`、`./secret` 到 `/root/.ssh`，映射 SSH 端口 `8101:22`，且 `ASCEND_VISIBLE_DEVICES` 默认为 `0,1,2,3,4,5,6,7`。
+目录内的 [docker-compose.yml](docker-compose.yml) 用于直接运行已发布镜像：启用 `runtime: ascend`、分配 `8 GiB` 共享内存、开启 `SYS_PTRACE` / `seccomp:unconfined` 调试能力，挂载 `./mount` 到 `/work`，将 `${SSH_CONFIG_DIR:-./secret}`（须在宿主机预先创建）只读挂载到 `/root/.ssh`，映射 SSH 端口 `8101:22`，且 `ASCEND_VISIBLE_DEVICES` 默认为 `0,1,2,3,4,5,6,7`。
 
 在 Linux 宿主机的仓库根目录执行：
 

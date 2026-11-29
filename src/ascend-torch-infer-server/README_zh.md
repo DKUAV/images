@@ -31,6 +31,19 @@ docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disa
   bash -s < src/_tests/npu-ascend.sh
 ```
 
+### 使用 Docker Compose
+
+本地 [docker-compose.yml](docker-compose.yml) 运行已发布镜像，启用 `runtime: ascend`、映射 SSH `8101:22`、挂载 `./mount` 到 `/work`、默认暴露 8 张 NPU，并将 `${SSH_CONFIG_DIR:-./secret}` 只读挂载到 `/root/.ssh`：
+
+```bash
+export SSH_CONFIG_DIR=/srv/ascend-infer/ssh
+export ASCEND_VISIBLE_DEVICES=0
+sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
+# 可选：添加公钥以启用 SSH 登录
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
+docker compose -f src/ascend-torch-infer-server/docker-compose.yml up -d
+```
+
 ## 内置内容
 
 - **推理服务依赖（[requirements.txt](requirements.txt)）：** `flask`、`flask-cors` 与 `minio`（MinIO Python SDK）。

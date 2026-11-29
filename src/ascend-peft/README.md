@@ -36,7 +36,7 @@ docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disa
 
 ### Running with Docker Compose
 
-The local [docker-compose.yml](docker-compose.yml) runs the published image with SSH on port `8101:22`, `./mount` at `/work`, eight default visible NPUs, and mounts `$SSH_CONFIG_DIR` read-only at `/root/.ssh`:
+The local [docker-compose.yml](docker-compose.yml) runs the published image with SSH on port `8101:22`, `./mount` at `/work`, eight default visible NPUs, and mounts `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`:
 
 ```bash
 export SSH_CONFIG_DIR=/srv/ascend-peft/ssh

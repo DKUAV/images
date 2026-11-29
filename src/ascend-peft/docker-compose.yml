@@ -21,7 +21,7 @@ services:
     volumes:
       - ./mount:/work
       - type: bind
-        source: "${SSH_CONFIG_DIR:?Set SSH_CONFIG_DIR to an existing SSH directory}"
+        source: "${SSH_CONFIG_DIR:-./secret}"
         target: /root/.ssh
         read_only: true
         bind:

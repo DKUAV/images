@@ -36,7 +36,7 @@ docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disa
 
 ### 使用 Docker Compose
 
-本地 [docker-compose.yml](docker-compose.yml) 运行已发布镜像，映射 SSH `8101:22`、挂载 `./mount` 到 `/work`、默认暴露 8 张 NPU，并将 `$SSH_CONFIG_DIR` 只读挂载到 `/root/.ssh`：
+本地 [docker-compose.yml](docker-compose.yml) 运行已发布镜像，映射 SSH `8101:22`、挂载 `./mount` 到 `/work`、默认暴露 8 张 NPU，并将 `${SSH_CONFIG_DIR:-./secret}` 只读挂载到 `/root/.ssh`：
 
 ```bash
 export SSH_CONFIG_DIR=/srv/ascend-peft/ssh

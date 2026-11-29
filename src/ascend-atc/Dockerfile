@@ -56,7 +56,22 @@ RUN python3.11 -m venv /opt/onnx \
         --requirement /tmp/service-requirements.txt \
         --requirement /tmp/onnx-requirements.txt \
         --requirement /tmp/ascend-python-dev-requirements.txt \
-        --requirement /tmp/ascend-vision-requirements.txt
+        --requirement /tmp/ascend-vision-requirements.txt \
+    && /opt/onnx/bin/python - <<'PY'
+from pathlib import Path
+
+for script in Path("/opt/onnx/bin").iterdir():
+    if script.is_symlink() or not script.is_file():
+        continue
+    data = script.read_bytes()
+    first_line, sep, rest = data.partition(b"\n")
+    if first_line in (
+        b"#!/opt/onnx/bin/python",
+        b"#!/opt/onnx/bin/python3",
+        b"#!/opt/onnx/bin/python3.11",
+    ):
+        script.write_bytes(first_line + b" -E" + sep + rest)
+PY
 
 FROM python-requirements
 
@@ -100,6 +115,11 @@ RUN --mount=type=bind,from=amct-build,source=/tmp/amct_acl,target=/tmp/amct_acl 
 COPY --from=amct-build /opt/amct /opt/amct
 RUN ln -s /opt/amct/bin/amct_onnx /usr/local/bin/amct_onnx
 COPY --from=onnx-build /opt/onnx /opt/onnx
+RUN printf '#!/bin/bash\nexec /opt/onnx/bin/python -E "$@"\n' > /usr/local/bin/onnx-python \
+    && chmod 0755 /usr/local/bin/onnx-python \
+    && ln -s /opt/onnx/bin/msprobe /usr/local/bin/msprobe \
+    && ln -s /opt/onnx/bin/onnxsim /usr/local/bin/onnxsim \
+    && ln -s /opt/onnx/bin/onnxslim /usr/local/bin/onnxslim
 COPY src/ascend-atc/calibration.cfg /opt/ascend-atc/calibration.cfg
 
 COPY --chmod=0755 vendor/image-kit/scripts/dev/dev-tools.sh /tmp/image-scripts/dev-tools.sh

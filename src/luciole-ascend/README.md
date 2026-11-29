@@ -36,7 +36,7 @@ docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disa
 
 ### Running with Docker Compose (SSH Enabled)
 
-The local [docker-compose.yml](docker-compose.yml) runs the published image with `runtime: ascend`, `8 GiB` shared memory, `SYS_PTRACE` / `seccomp:unconfined` debugging support, `./mount` mounted at `/work`, `./secret` mounted at `/root/.ssh`, SSH on port `8101:22`, and `ASCEND_VISIBLE_DEVICES` defaulting to `0,1,2,3,4,5,6,7`.
+The local [docker-compose.yml](docker-compose.yml) runs the published image with `runtime: ascend`, `8 GiB` shared memory, `SYS_PTRACE` / `seccomp:unconfined` debugging support, `./mount` mounted at `/work`, `${SSH_CONFIG_DIR:-./secret}` mounted read-only at `/root/.ssh` (must already exist on the host), SSH on port `8101:22`, and `ASCEND_VISIBLE_DEVICES` defaulting to `0,1,2,3,4,5,6,7`.
 
 From the repository root on a Linux host:
 

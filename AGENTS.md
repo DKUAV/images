@@ -80,8 +80,9 @@ commands and qualify artifacts with `worker_id` and run attempt. Keep the full p
 `luciole-ascend` defaults to root with HOME=/root to read the vendor CANN environment; omit UID/GID/groups
 from its manifest. Its Bash smoke override restores the installed environment and explicitly
 checks the real entrypoint and public-key root SSH login.
-`ascend-peft` Compose mounts the existing host `SSH_CONFIG_DIR` read-only at `/root/.ssh`.
-`luciole-ascend` Compose mounts `./secret` at the same path. Prepare mounted SSH directories
-and key files with root ownership and modes 0700/0600 for login.
+All Ascend Compose files mount `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`
+with `create_host_path: false`. Prepare mounted SSH directories and key files with root
+ownership and modes 0700/0600 for login. `luciole-cuda-dev` keeps WSLg/X11 mounts in the
+optional `docker-compose.wslg.yml` overlay.
 
 Use the shared v2 plan and derived native worker matrix. Validate/build/test before digest publication; merge checks all required workers and the full identity before updating tags. Formal versions promote a verified main receipt without rebuilding or creating Git tags. Keep component publication before consumer pin commits. Docs are English-only; README pairs remain bilingual.

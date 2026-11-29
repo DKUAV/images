@@ -1,0 +1,20 @@
+services:
+  app:
+    image: ghcr.io/dkuav/ascend-atc:8.5.0-910b-ubuntu22.04-py3.11
+    platform: linux/arm64
+    environment:
+      SSH_MODE: key-only
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8101:22"
+    volumes:
+      - ./work:/work
+      - type: bind
+        source: "${SSH_CONFIG_DIR:-./secret}"
+        target: /root/.ssh
+        read_only: true
+        bind:
+          create_host_path: false
+    command: sleep infinity

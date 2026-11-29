@@ -22,11 +22,13 @@ docker pull ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 ```
 
-Or run via Compose on a Docker host with NVIDIA GPU support (requests all GPUs, maps SSH `2222:22`, and forwards WSLg/X11 sockets):
+Or run via Compose on a Docker host with NVIDIA GPU support (requests all GPUs and maps SSH `2222:22`):
 
 ```bash
 cd src/luciole-cuda-dev
 docker compose up -d
+# On WSLg / X11 hosts, include the GUI overlay:
+# docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d
 docker compose exec -T app python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(0))'
 ```
 
@@ -46,7 +48,7 @@ docker compose exec -T app python -c 'import torch; assert torch.cuda.is_availab
 ### ROS 2 & WSLg
 
 - **ROS 2** is not sourced automatically on shell startup. Run `load_ros` in zsh (or Bash) to source `/opt/ros/jazzy/setup.<shell>`, or source it manually.
-- **WSLg / X11:** `docker-compose.yml` mounts `/tmp/.X11-unix` and `/mnt/wslg` and forwards `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, and `PULSE_SERVER` (requires a compatible host environment).
+- **WSLg / X11:** Use the optional [docker-compose.wslg.yml](docker-compose.wslg.yml) overlay (`docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d`) to mount `/tmp/.X11-unix` and `/mnt/wslg` and forward `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, and `PULSE_SERVER`. The base [docker-compose.yml](docker-compose.yml) omits these mounts so it runs cleanly on headless Linux servers.
 
 ### User Identity & SSH
 

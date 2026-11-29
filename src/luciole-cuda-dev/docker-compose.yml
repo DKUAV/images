@@ -23,14 +23,6 @@ services:
       # `ssh -p 2222 luciole@localhost` from the host.
       - "2222:22"
 
-    volumes:
-      - /tmp/.X11-unix:/tmp/.X11-unix
-      - /mnt/wslg:/mnt/wslg
-
     environment:
-      - DISPLAY=${DISPLAY}
-      - WAYLAND_DISPLAY=${WAYLAND_DISPLAY}
-      - XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR}
-      - PULSE_SERVER=${PULSE_SERVER}
       # Descriptive metadata; use docker's --user to select another identity.
       - APP_USER=luciole

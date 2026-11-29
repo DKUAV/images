@@ -22,11 +22,13 @@ docker pull ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 ```
 
-在已配置 NVIDIA GPU 支持的 Docker 主机上，也可以通过 Compose 启动（自动申请全部 GPU、映射 SSH `2222:22` 并转发 WSLg/X11）：
+在已配置 NVIDIA GPU 支持的 Docker 主机上，也可以通过 Compose 启动（自动申请全部 GPU 并映射 SSH `2222:22`）：
 
 ```bash
 cd src/luciole-cuda-dev
 docker compose up -d
+# 在 WSLg / X11 宿主机上叠加 GUI overlay：
+# docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d
 docker compose exec -T app python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(0))'
 ```
 
@@ -46,7 +48,7 @@ docker compose exec -T app python -c 'import torch; assert torch.cuda.is_availab
 ### ROS 2 与 WSLg
 
 - **ROS 2** 不会在进入 shell 时自动加载。可在 zsh（或 Bash）中运行 `load_ros` 加载 `/opt/ros/jazzy/setup.<shell>`，或手动 `source`。
-- **WSLg / X11：** `docker-compose.yml` 会挂载 `/tmp/.X11-unix` 与 `/mnt/wslg`，并转发 `DISPLAY`、`WAYLAND_DISPLAY`、`XDG_RUNTIME_DIR` 和 `PULSE_SERVER`（需宿主机支持相应路径）。
+- **WSLg / X11：** 需要桌面转发时可叠加可选的 [docker-compose.wslg.yml](docker-compose.wslg.yml)（`docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d`），挂载 `/tmp/.X11-unix`、`/mnt/wslg` 并转发 `DISPLAY`、`WAYLAND_DISPLAY`、`XDG_RUNTIME_DIR` 与 `PULSE_SERVER`。默认 [docker-compose.yml](docker-compose.yml) 不包含这些挂载，以便在无图形界面的 Linux 服务器上干净运行。
 
 ### 用户身份与 SSH
 

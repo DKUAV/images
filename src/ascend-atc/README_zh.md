@@ -31,6 +31,18 @@ docker run --pull=never --rm -it --network=none -e SSH_MODE=disabled \
 
 > **离线环境迁移：** 使用 `docker save -o ascend-atc.tar "$IMAGE"` 导出，在离线 ARM64 宿主机通过 `docker load -i ascend-atc.tar` 导入后即可使用相同命令运行。
 
+### 使用 Docker Compose
+
+如需常驻的 CPU 模型转换环境并开启回环地址 SSH（`127.0.0.1:8101:22`），可使用本地 [docker-compose.yml](docker-compose.yml)（挂载 `./work` 到 `/work`，并将 `${SSH_CONFIG_DIR:-./secret}` 只读挂载到 `/root/.ssh`）：
+
+```bash
+mkdir -p src/ascend-atc/work
+sudo install -d -o root -g root -m 0700 src/ascend-atc/secret
+# 可选：添加公钥以启用 SSH 登录
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" src/ascend-atc/secret/authorized_keys
+docker compose -f src/ascend-atc/docker-compose.yml up -d
+```
+
 ## 内置内容
 
 镜像通过三套隔离的 Python 3.11 环境避免厂商 ATC、AMCT ONNX 与现代 ONNX/服务依赖之间的冲突：
@@ -78,15 +90,15 @@ AMCT 会同时输出 `output/model-int8_fake_quant_model.onnx`（CPU 精度仿�
 
 ### 3. ONNX 工具与 MindStudio Probe（`/opt/onnx`）
 
-容器入口默认加载了 CANN 的 `PYTHONPATH`，调用 `/opt/onnx` 工具时请通过 `-E` 或 `env -u PYTHONPATH` 进行隔离：
+镜像在 `PATH` 中直接提供 `onnx-python`、`msprobe`、`onnxsim` 和 `onnxslim`，并为 `/opt/onnx/bin/*` 下的 Python 控制台脚本自动注入 `-E` 以隔离 CANN 的 `PYTHONPATH`：
 
 ```bash
-/opt/onnx/bin/python -E -c 'import onnx; print(onnx.__version__)'
-env -u PYTHONPATH /opt/onnx/bin/onnxsim model.onnx model-simplified.onnx
-env -u PYTHONPATH /opt/onnx/bin/msprobe --help
+onnx-python -c 'import onnx; print(onnx.__version__)'
+onnxsim model.onnx model-simplified.onnx
+msprobe --help
 ```
 
-*（使用 ONNX Runtime CPU 执行提供程序与 MindStudio Probe 离线工具。）*
+*（如直接调用 `/opt/onnx/bin/python`，请加上 `-E` 忽略 CANN 的 `PYTHONPATH`。默认使用 ONNX Runtime CPU 执行提供程序与 MindStudio Probe 离线工具。）*
 
 ### 4. OM 基准测试（AIS Bench）
 

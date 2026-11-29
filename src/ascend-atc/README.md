@@ -31,6 +31,18 @@ docker run --pull=never --rm -it --network=none -e SSH_MODE=disabled \
 
 > **Air-gapped transfer:** Export with `docker save -o ascend-atc.tar "$IMAGE"` and import on an offline ARM64 host with `docker load -i ascend-atc.tar`.
 
+### Running with Docker Compose
+
+For a long-running CPU conversion workspace with loopback SSH (`127.0.0.1:8101:22`), use the local [docker-compose.yml](docker-compose.yml) (mounts `./work` at `/work` and `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`):
+
+```bash
+mkdir -p src/ascend-atc/work
+sudo install -d -o root -g root -m 0700 src/ascend-atc/secret
+# Optional: add your public key to enable SSH login
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" src/ascend-atc/secret/authorized_keys
+docker compose -f src/ascend-atc/docker-compose.yml up -d
+```
+
 ## What's Included
 
 Three isolated Python 3.11 environments keep vendor ATC, AMCT ONNX, and modern ONNX/service tooling free of dependency conflicts:
@@ -78,15 +90,15 @@ AMCT writes both `output/model-int8_fake_quant_model.onnx` (CPU accuracy simulat
 
 ### 3. ONNX Tools & MindStudio Probe (`/opt/onnx`)
 
-Because the entrypoint loads CANN's `PYTHONPATH`, isolate `/opt/onnx` calls with `-E` or `env -u PYTHONPATH`:
+The image provides `onnx-python`, `msprobe`, `onnxsim`, and `onnxslim` directly on `PATH`, and patches `/opt/onnx/bin/*` Python console scripts with `-E` so they ignore CANN's `PYTHONPATH` automatically:
 
 ```bash
-/opt/onnx/bin/python -E -c 'import onnx; print(onnx.__version__)'
-env -u PYTHONPATH /opt/onnx/bin/onnxsim model.onnx model-simplified.onnx
-env -u PYTHONPATH /opt/onnx/bin/msprobe --help
+onnx-python -c 'import onnx; print(onnx.__version__)'
+onnxsim model.onnx model-simplified.onnx
+msprobe --help
 ```
 
-*(Uses ONNX Runtime's CPU execution provider and MindStudio Probe's offline tools.)*
+*(If invoking `/opt/onnx/bin/python` directly, pass `-E` to ignore CANN's `PYTHONPATH`. Uses ONNX Runtime's CPU execution provider and MindStudio Probe's offline tools.)*
 
 ### 4. OM Benchmarking (AIS Bench)
 
