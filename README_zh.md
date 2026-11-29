@@ -89,27 +89,32 @@ uv run --no-sync pre-commit run --all-files
 
 ### 2. 校验、构建与烟测
 
-在仓库根目录执行以下命令（ARM64 主机请将平台替换为 `linux/arm64`）：
+在仓库根目录执行以下命令（`image-kit build` 会自动推断宿主机平台、Git 提交号与仓库配置）：
 
 ```bash
-# 静态校验
-python -m image_kit validate
+# 静态校验（同时覆盖 schema v2 与 Luciole 仓库策略）
 python -m tools.check_repository
-python -m image_kit list
+image-kit list
 
-# 生成计划、构建（含本地父镜像依赖）并执行烟测
-python -m image_kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
+# 一键规划、构建（含本地父镜像依赖）并运行原生烟测
+image-kit build luciole-cuda-dev
+# 常用选项：--dry-run（仅预览目标不调用 Docker）、--no-test、--all、--platform linux/arm64
+```
+
+如需查看中间生成的 `build-plan.json` / `docker-bake.load.json` 或按 Git 变更筛选（`plan --base <sha> --head <sha>`），也可直接调用底层分步命令：
+
+```bash
+image-kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
 revision=$(git rev-parse HEAD)
-python -m image_kit bake --plan build-plan.json --owner dkuav \
+image-kit bake --plan build-plan.json --owner dkuav \
   --repository dkuav/images --revision "$revision" --platform linux/amd64 \
   --mode load --output docker-bake.load.json
 docker buildx bake --file docker-bake.load.json
-python -m image_kit test --plan build-plan.json --owner dkuav \
+image-kit test --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/amd64
 ```
 
 - 选择子镜像时会自动构建并测试当前工作区的父镜像，且不会将父镜像纳入发布集合。
-- 使用 `plan --all` 可选择全部镜像，`plan --base <git-sha> --head <git-sha>` 可按 Git 变更自动筛选。
 - 生成的 `build-plan.json` 与 `docker-bake.*.json` 均已被 Git 忽略。
 
 ### 直接 Docker / Compose 构建（仅限 CUDA）

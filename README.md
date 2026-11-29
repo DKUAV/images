@@ -89,27 +89,32 @@ uv run --no-sync pre-commit run --all-files
 
 ### 2. Validate, Build, and Test an Image
 
-Run these commands from the repository root (substitute `linux/arm64` on ARM64 hosts):
+Run these commands from the repository root (`image-kit build` automatically detects the host platform, Git revision, and repository owner):
 
 ```bash
-# Static validation
-python -m image_kit validate
+# Static validation (schema v2 + Luciole repository policies)
 python -m tools.check_repository
-python -m image_kit list
+image-kit list
 
-# Plan, build (including local parent dependencies), and run smoke tests
-python -m image_kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
+# Plan, build (including local parent dependencies), and run native smoke tests
+image-kit build luciole-cuda-dev
+# Useful options: --dry-run (preview targets without Docker), --no-test, --all, --platform linux/arm64
+```
+
+You can also invoke the underlying CI pipeline stages directly (for inspecting generated `build-plan.json` / `docker-bake.load.json` files or running Git-diff selection with `plan --base <sha> --head <sha>`):
+
+```bash
+image-kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
 revision=$(git rev-parse HEAD)
-python -m image_kit bake --plan build-plan.json --owner dkuav \
+image-kit bake --plan build-plan.json --owner dkuav \
   --repository dkuav/images --revision "$revision" --platform linux/amd64 \
   --mode load --output docker-bake.load.json
 docker buildx bake --file docker-bake.load.json
-python -m image_kit test --plan build-plan.json --owner dkuav \
+image-kit test --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/amd64
 ```
 
 - Selecting a child image automatically builds and tests its local parent(s) without marking them for publication.
-- Use `plan --all` to select every image, or `plan --base <git-sha> --head <git-sha>` for change-based selection.
 - Generated `build-plan.json` and `docker-bake.*.json` files are ignored by Git.
 
 ### Direct Docker / Compose Builds (CUDA Only)

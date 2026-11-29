@@ -4,13 +4,14 @@ This repository validates manifests directly against the packaged `image-kit` [v
 
 ## Validation Commands
 
-Run both the shared schema check and Luciole's consumer policy check from the repository root:
+Run Luciole's policy check (which also validates the full `image-kit` schema v2 graph) from the repository root:
 
 ```bash
 uv sync --locked --extra dev
 source .venv/bin/activate
-python -m image_kit validate
 python -m tools.check_repository
+# Or run schema-only validation:
+# image-kit validate
 ```
 
 ## Luciole Manifest Conventions
@@ -45,15 +46,22 @@ In addition to `image-kit` schema and graph validation, Luciole enforces:
 
 ## Common Local Workflows
 
-Plan, render a native load graph, and build/test a target from the repository root:
+Build and smoke-test a target on the current host architecture in one command:
 
 ```bash
-python -m image_kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
+image-kit build luciole-cuda-dev
+# Preview without Docker: image-kit build luciole-cuda-dev --dry-run
+```
+
+Or run the underlying CI stages explicitly:
+
+```bash
+image-kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
 revision=$(git rev-parse HEAD)
-python -m image_kit bake --plan build-plan.json --owner dkuav \
+image-kit bake --plan build-plan.json --owner dkuav \
   --repository dkuav/images --revision "$revision" --platform linux/amd64 \
   --mode load --output docker-bake.load.json
-python -m image_kit build-test --plan build-plan.json --bake docker-bake.load.json \
+image-kit build-test --plan build-plan.json --bake docker-bake.load.json \
   --owner dkuav --revision "$revision" --platform linux/amd64
 ```
 
