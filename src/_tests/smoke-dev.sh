@@ -18,7 +18,8 @@ dev_main() {
     assert_cmd_contains "non-root user 'luciole'" "luciole" id -un
     assert_cmd_contains "luciole password locked" " L " sudo -n passwd --status luciole
     assert_cmd_contains "root SSH login disabled" "PermitRootLogin no" sudo -n cat /etc/ssh/sshd_config.d/99-dev-image.conf
-    assert_cmd_contains "SSH password mode configured" "PasswordAuthentication yes" sudo -n cat /etc/ssh/sshd_config.d/99-dev-image.conf
+    assert_cmd "SSH defaults to key-only" test "${SSH_MODE}" = key-only
+    assert_cmd_contains "SSH key-only mode configured" "PasswordAuthentication no" sudo -n cat /etc/ssh/sshd_config.d/99-dev-image.conf
     assert_cmd_contains "cmake runs" "cmake version" cmake --version
     assert_cmd_contains "ros2 CLI available" "ros2" \
         bash -lc "source /opt/ros/jazzy/setup.bash && ros2 --help"

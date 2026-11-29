@@ -1,16 +1,16 @@
-# Unified build-engine migration
+# Image-Kit v2 Migration Notes
 
-This migration replaces the earlier dual-format adapter with image-kit 0.2 and one v2 schema,
-model, plan and CLI. Both consumers migrate together; the native repository/CLI adapters and
-`manifest-format` switch are removed. See [the shared migration guide](../vendor/image-kit/docs/migration-v2.md)
-and [current architecture](build-architecture.md).
+This repository migrated from an earlier dual-format adapter to `image-kit` 0.2, adopting the unified v2 manifest schema, dependency planner, and CLI. The legacy consumer-local CLI/repository adapters and `manifest-format` switch have been removed.
 
-The YAML name is authoritative and independent of directories. Existing package names remain;
-Luciole variants explicitly identify their PyTorch or Ascend stack. All active references move
-directly to variant channels. Old aliases and artifacts are retained but no longer updated.
-Installation versions/order, SSH policy, account defaults and smoke assertions are unchanged.
+For the full engine specification, see the shared [v2 migration guide](../vendor/image-kit/docs/migration-v2.md) and [build architecture](build-architecture.md).
 
-Publish the reviewed component first, then update both consumer pins and run their CI. Until
-the component is published and pins updated, this worktree depends on the modified submodule.
-Existing unrelated consumer changes must be preserved. No automatic commit, push, registry
-deletion or image publication is part of local implementation.
+## What Changed
+
+- **Unified schema and CLI:** `image-kit` 0.2 is the single source of truth for validation, planning, Bake rendering, smoke execution, and digest publication. `tools/images` remains only for compatibility imports and Luciole-specific repository checks (`tools/check_repository.py`).
+- **Explicit variant channels:** YAML `name` is authoritative independently of directory names. Active references moved to explicit variant tags (`pytorch26.06-py3` for CUDA; stack-specific tags for Ascend).
+- **Historical tags preserved:** Legacy global aliases (`latest`, `main`, bare SHA) are retained in the registry for existing consumers but are no longer updated.
+- **Unchanged runtime behavior:** Software versions, installation order, SSH policies, default accounts, and smoke test assertions were preserved across the migration.
+
+## Submodule Maintenance Rule
+
+When making changes to `vendor/image-kit`, commit and publish the reviewed `image-kit` changes first, then update the submodule pin in this repository and run full CI validation. CI always checks out the pinned commit and never tracks a moving branch.

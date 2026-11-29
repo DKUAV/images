@@ -72,6 +72,15 @@ with tempfile.TemporaryDirectory() as directory:
 
 header "ONNX tools and MindStudio Probe"
 assert_cmd "ONNX environment dependencies are consistent" /opt/onnx/bin/python -E -m pip check
+assert_cmd "onnx-python ignores CANN PYTHONPATH" onnx-python -c '
+import sys, onnx
+assert sys.prefix == "/opt/onnx"
+assert not any("/usr/local/Ascend" in path for path in sys.path)
+print(onnx.__version__)
+'
+assert_cmd "msprobe CLI runs directly with CANN PYTHONPATH set" msprobe --help
+assert_cmd "onnxsim CLI runs directly with CANN PYTHONPATH set" onnxsim --help
+assert_cmd "onnxslim CLI runs directly with CANN PYTHONPATH set" onnxslim --help
 # shellcheck source=src/_tests/onnx-tools.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/onnx-tools.sh" || exit 1
 

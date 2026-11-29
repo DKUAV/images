@@ -20,5 +20,10 @@ services:
       - "8101:22"
     volumes:
       - ./mount:/work
-      - ./secret:/root/.ssh
+      - type: bind
+        source: "${SSH_CONFIG_DIR:-./secret}"
+        target: /root/.ssh
+        read_only: true
+        bind:
+          create_host_path: false
     command: sleep infinity

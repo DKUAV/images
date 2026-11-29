@@ -76,7 +76,7 @@ def test_real_repository_contracts() -> None:
     assert ascend.platforms == ("linux/arm64",)
     assert ascend.variants[0].base_digest is None
     assert not ascend.variants[0].dependencies
-    assert ascend.variants[0].build_args["DEFAULT_USER"] == "root"
+    assert ascend.variants[0].build_args["SSH_USER"] == "root"
     assert ascend.variants[0].build_args["SSH_MODE"] == "key-only"
     assert not {"DEFAULT_UID", "DEFAULT_GID", "DEFAULT_GROUPS"} & set(
         ascend.variants[0].build_args
@@ -161,7 +161,7 @@ def test_real_repository_contracts() -> None:
     [
         ("account", "USERNAME must match"),
         ("argument", "not declared"),
-        ("copy", "missing from inputs"),
+        ("copy", "input must match files"),
     ],
 )
 def test_repository_wiring(tmp_path: Path, change: str, message: str) -> None:

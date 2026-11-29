@@ -22,7 +22,7 @@
 - `ascend-peft` alone may replace the parent pins for attrs, numpy, scipy, decorator and psutil with the versions required by the precompiled Triton Ascend 3.6.0 wheel. Keep the original base constraints unchanged, derive child constraints excluding only those five names, and retain `ascend-pip-check` plus smoke checks for every other recorded parent version.
 - `luciole-ascend` owns the model deployment tools shared by the TorchNPU images. Install AMCT ACL into its Toolkit. Keep AMCT ONNX at `/opt/amct` and the ONNX tools and offline MindStudio Probe at `/opt/onnx`. Both environments resolve independently of the default Python constraints. Install the checksum-pinned AIS Bench and aclruntime wheels in the constrained vendor Python environment. Use the base smoke script to exercise the shared tools on all three images.
 - `luciole-ascend` and `ascend-atc` use the shared ONNX requirements and CPU smoke checks. Build each `/opt/onnx` environment with its own vendor Python version and keep the CANN Python path out of the ONNX tool invocations.
-- Copy each independently changeable shared file explicitly and declare it in manifest `inputs`. Keep capability `COPY + RUN` pairs adjacent; do not copy entire script/asset directories.
+- Copy each independently changeable shared file explicitly; `image-kit` automatically extracts non-`--from` `COPY` sources into manifest `inputs` (top-level `inputs` is optional for extra files). Keep capability `COPY + RUN` pairs adjacent; do not copy entire script/asset directories.
 - Keep common Python development tools in `vendor/image-kit/assets/python-dev-requirements.txt`. CUDA and Ascend consume that file through separate pip installers because CUDA extras and Ascend vendor constraints differ.
 - Preserve capability order in CUDA base: system, dev-tools, WSLg, pip, CMake, networking libraries, user and SSH. Python is supplied by NVIDIA. `luciole-ascend` is a separate ARM64 image built from the vendor TorchNPU base. Preserve vendor Python and CANN in both Ascend families.
 - `opencv.sh` is currently disabled. Do not claim the NVIDIA OpenCV installation is quarantined or promise a particular apt OpenCV version without verifying a built image.
@@ -30,7 +30,7 @@
 - ROS 2 is added in both final images. LLVM, devshell and cached pre-commit hooks are dev-only.
 - Run devshell/precommit as the target user, then return to root for mirror configuration and cleanup. Select correct binaries for amd64/arm64.
 - Run `finalize-mirror.sh` as root after all apt/pip installation. CUDA dev/runtime select Aliyun; Ascend selects upstream.
-- CUDA base and Ascend images default to root. CUDA final Dockerfiles set `USER luciole`. The shared entrypoint in the CUDA and Ascend images starts sshd according to `SSH_MODE` then execs the command. Managed non-root accounts start locked. CUDA defaults to password SSH. Both Ascend families default to key-only SSH. CUDA final images prohibit root SSH by default. `luciole-ascend` explicitly selects root. Root password mode requires a mounted password file. In key-only mode, a missing or empty `authorized_keys` produces a startup message and SSH login requires a configured public key. The installer seeds the image's file at build time and the entrypoint leaves the SSH directory and key file untouched. APP_USER is descriptive CUDA metadata.
+- CUDA base and Ascend images default to root. CUDA final Dockerfiles set `USER luciole`. The shared entrypoint in the CUDA and Ascend images starts sshd according to `SSH_MODE` and `SSH_USER` then execs the command. Managed non-root accounts start locked. All CUDA and Ascend images default to key-only SSH. CUDA final images prohibit root SSH by default (`SSH_USER=luciole`). `luciole-ascend` explicitly selects `SSH_USER=root`. Root password mode requires a mounted password file. In key-only mode, a missing or empty `authorized_keys` produces a startup message and SSH login requires a configured public key. The installer seeds the image's file at build time and the entrypoint leaves the SSH directory and key file untouched.
 - Do not change software versions, SSH policy or existing smoke assertions merely to make a build refactor pass.
 
 ## CI and verification
@@ -80,8 +80,9 @@ commands and qualify artifacts with `worker_id` and run attempt. Keep the full p
 `luciole-ascend` defaults to root with HOME=/root to read the vendor CANN environment; omit UID/GID/groups
 from its manifest. Its Bash smoke override restores the installed environment and explicitly
 checks the real entrypoint and public-key root SSH login.
-`ascend-peft` Compose mounts the existing host `SSH_CONFIG_DIR` read-only at `/root/.ssh`.
-`luciole-ascend` Compose mounts `./secret` at the same path. Prepare mounted SSH directories
-and key files with root ownership and modes 0700/0600 for login.
+All Ascend Compose files mount `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`
+with `create_host_path: false`. Prepare mounted SSH directories and key files with root
+ownership and modes 0700/0600 for login. `luciole-cuda-dev` keeps WSLg/X11 mounts in the
+optional `docker-compose.wslg.yml` overlay.
 
 Use the shared v2 plan and derived native worker matrix. Validate/build/test before digest publication; merge checks all required workers and the full identity before updating tags. Formal versions promote a verified main receipt without rebuilding or creating Git tags. Keep component publication before consumer pin commits. Docs are English-only; README pairs remain bilingual.

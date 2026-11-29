@@ -14,7 +14,6 @@ services:
               capabilities: [gpu]
 
     # Dockerfile USER selects luciole; the entrypoint starts sshd through sudo.
-    # APP_USER is descriptive metadata and does not change the runtime identity.
     stdin_open: true
     tty: true
 
@@ -22,7 +21,3 @@ services:
       # SSH exposed by the entrypoint; map to a host port so you can
       # `ssh -p 2222 luciole@localhost` from the host.
       - "2222:22"
-
-    environment:
-      # Descriptive metadata; use docker's --user to select another identity.
-      - APP_USER=luciole

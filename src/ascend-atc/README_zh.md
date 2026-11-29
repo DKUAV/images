@@ -1,57 +1,118 @@
-# 昇腾 ATC 和 AMCT ONNX
+# ascend-atc
 
-[English documentation](README.md)
+面向 ARM64 的昇腾模型转换与 INT8 量化镜像，基于华为 CANN `8.5.0-910b-ubuntu22.04-py3.11`，支持通过 ATC、AMCT ONNX/ACL、ONNX 工具、MindStudio Probe 与 AIS Bench 面向 `Ascend910B2` 和 `Ascend310B4` 编译与验证模型。
 
-`ascend-atc` 基于华为的 CANN `8.5.0-910b-ubuntu22.04-py3.11` 镜像，运行于 Linux ARM64。ATC 将 ONNX 编译为 OM。AMCT ONNX 0.23.2 使用 ONNX 1.14.0、ONNX Runtime 1.16.0 和配套的 AMCT 自定义算子，在 CPU 上完成 INT8 校准。容器启动后位于 `/work`，并已加载 CANN 环境。 [AMCT 8.5.0 版本配套表](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/850/devaids/amct/atlasamct_16_0017.html)
+> English documentation: [README.md](README.md)
 
-ATC 使用原厂 Python 3.11，依赖按 CANN 文档和软件包元数据安装。`amct_onnx` 命令使用 `/opt/amct` 下的独立环境，并忽略 Toolkit 的 Python 模块搜索路径。 [CANN 编译依赖](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/850/softwareinst/instg/instg_0054.html)
+## 镜像概览
 
-应用环境 `/opt/onnx` 提供 FastAPI、Uvicorn 和支持 WAL 的 SQLite。
+| 属性 | 说明 |
+| --- | --- |
+| 镜像地址 | `ghcr.io/dkuav/ascend-atc:8.5.0-910b-ubuntu22.04-py3.11` |
+| 支持平台 | `linux/arm64` |
+| 基础镜像 | `quay.io/ascend/cann:8.5.0-910b-ubuntu22.04-py3.11`（在 `image.yml` 中固定 digest） |
+| 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（自动加载 CANN；支持 `zsh -l`） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=root`；未配置 `authorized_keys` 时仍正常启动） |
+| 烟测策略 | 必须通过（仅需 CPU；验证 `Ascend910B2` 与 `Ascend310B4` 的浮点与 INT8 OM 编译） |
 
-## 构建和运行
+## 快速开始
 
-在联网的 ARM64 Docker 宿主机上，从仓库根目录构建。若要执行仓库的必过烟测，按[清单构建流程](../../README_zh.md#本地构建与烟测)操作，使用目标 `ascend-atc/8.5.0-910b-ubuntu22.04-py3.11` 和平台 `linux/arm64`。烟测会检查 AMCT ACL 库，并在无 NPU 的环境下用同一个 ATC 为 `Ascend910B2` 和 `Ascend310B4` 分别编译浮点与 INT8 OM。
+拉取（或本地构建）镜像，并挂载包含 `model.onnx` 与校准数据的可写工作目录：
 
 ```bash
-IMAGE=ascend-atc:8.5.0-910b-ubuntu22.04-py3.11
-docker build --platform linux/arm64 -f src/ascend-atc/Dockerfile -t "$IMAGE" .
+IMAGE=ghcr.io/dkuav/ascend-atc:8.5.0-910b-ubuntu22.04-py3.11
+docker pull "$IMAGE"
 mkdir -p work
-# Place model.onnx and any external weight files in work/.
+
+# 离线交互式 Bash 会话（如需 zsh 可在末尾追加 `zsh -l`）
 docker run --pull=never --rm -it --network=none -e SSH_MODE=disabled \
   --mount "type=bind,source=$PWD/work,target=/work" "$IMAGE"
 ```
 
-如需转移到离线 ARM64 主机，使用 `docker save -o ascend-atc.tar "$IMAGE"` 导出，在离线端用 `docker load -i ascend-atc.tar` 导入，再执行同一个 `docker run` 命令。挂载可写工作目录以保存模型、校准样本、日志和产物。
+> **离线环境迁移：** 使用 `docker save -o ascend-atc.tar "$IMAGE"` 导出，在离线 ARM64 宿主机通过 `docker load -i ascend-atc.tar` 导入后即可使用相同命令运行。
 
-## 编译 Ascend310B4 模型
+### 使用 Docker Compose
 
-构建时将来自 CANN 8.5.T63 发布目录的 310B 算子包安装到镜像的 CANN 8.5.0 Toolkit，下载内容使用固定的 SHA-256 校验。通过 ATC 的 `--soc_version` 选目标。
-
-```bash
-atc --model=model.onnx --framework=5 \
-  --output=output/model-310b4 --soc_version=Ascend310B4
-```
-
-要编译 INT8 OM，将 `--model` 设为 CPU AMCT 校准生成的部署 ONNX。ARM64 烟测会验证安装后的工具链能否编译两个目标。
-
-## 开发工具
-
-镜像与 `luciole-ascend` 共用系统开发工具和交互 shell 安装脚本，包含 zsh 和 oh-my-zsh、Neovim 和 NvChad、tmux、ripgrep、clangd、fzf、eza、Starship、Sheldon、zoxide、Witr 和 micromamba。默认的厂商 Python 在 `PATH` 中提供 `uv`、`uvx` 和 `ty` 命令。
-
-厂商 Python 3.11 和 `/opt/amct`、`/opt/onnx` 均安装 [Python 开发和打包工具](../_assets/ascend-python-dev-requirements.txt)、`opencv-contrib-python`、`scikit-image` 和 `h5py`。厂商 Python 还提供 IPython、pandas、Polars、matplotlib、Seaborn 和 Excel 读取等数据与交互工具。每套环境按自己的版本约束解析依赖。 [厂商 Python 依赖](atc-requirements.txt)
-
-默认命令是 Bash。要使用交互式 zsh，可以保留原厂 CANN 环境与相同的工作目录挂载。
+如需常驻的 CPU 模型转换环境并开启回环地址 SSH（`127.0.0.1:8101:22`），可使用本地 [docker-compose.yml](docker-compose.yml)（挂载 `./work` 到 `/work`，并将 `${SSH_CONFIG_DIR:-./secret}` 只读挂载到 `/root/.ssh`）：
 
 ```bash
-docker run --pull=never --rm -it --network=none -e SSH_MODE=disabled \
-  --mount "type=bind,source=$PWD/work,target=/work" "$IMAGE" zsh -l
+mkdir -p src/ascend-atc/work
+sudo install -d -o root -g root -m 0700 src/ascend-atc/secret
+# 可选：添加公钥以启用 SSH 登录
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" src/ascend-atc/secret/authorized_keys
+docker compose -f src/ascend-atc/docker-compose.yml up -d
 ```
 
-必过烟测会启动开发工具，检查三套环境的 Python 工具，并确认新开的 zsh 能找到 ATC、AMCT ACL 和厂商 Python 3.11。
+## 内置内容
 
-## SSH 登录
+镜像通过三套隔离的 Python 3.11 环境避免厂商 ATC、AMCT ONNX 与现代 ONNX/服务依赖之间的冲突：
 
-容器入口先加载 CANN，再以默认的 `key-only` 模式启动 SSH。`authorized_keys` 缺失或为空时仍会启动。SSH 登录账号由 `DEFAULT_USER` 选定，默认为 root。如需 SSH 登录，可用 `docker exec` 添加公钥，或在宿主机更新挂载的 `authorized_keys`。目录和文件由 root 所有，权限分别为 `0700` 和 `0600`。以下示例将 SSH 端口映射到宿主机的回环地址。
+| 环境 | 路径 | 主要内容 |
+| --- | --- | --- |
+| 厂商 Python 3.11 | 系统 `python3.11` | ATC 编译依赖（[CANN 文档](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/850/softwareinst/instg/instg_0054.html)）、SHA-256 固定的 `ais-bench` 与 `aclruntime 0.0.2`、`PATH` 中的 `uv`/`uvx`/`ty`、数据交互工具（`ipython`、`pandas`、`polars`、`matplotlib`、`seaborn`、Excel 读取）、[开发打包](../_assets/ascend-python-dev-requirements.txt)与[视觉](../_assets/ascend-vision-requirements.txt)工具（[atc-requirements.txt](atc-requirements.txt)） |
+| AMCT ONNX | `/opt/amct` | AMCT ONNX `0.23.2`、ONNX `1.14.0`、ONNX Runtime `1.16.0` 及自定义算子（[AMCT 8.5.0 配套表](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/850/devaids/amct/atlasamct_16_0017.html)）、开发与视觉工具（`amct_onnx` 自动忽略 Toolkit `PYTHONPATH`） |
+| ONNX 与服务工具 | `/opt/onnx` | [ONNX 工具集](../_assets/onnx-requirements.txt)（`onnx`、`onnxruntime` CPU、`onnxsim`、`onnxslim`、`onnxoptimizer`、`onnx-graphsurgeon`、`onnxconverter-common`、`onnxscript`、`mindstudio-probe`）、FastAPI、Uvicorn、SQLite（支持 WAL）、开发与视觉工具 |
+
+- **Ascend310B4 支持：** 将来自 CANN `8.5.T63` 发布目录且经 SHA-256 校验的 310B 算子包安装进 CANN `8.5.0` Toolkit。
+- **AMCT ACL 8.5.0：** 安装于 CANN Toolkit，支持通过 `--compression_optimize_conf` 执行 ATC 内联校准（需挂载兼容 NPU，见 [ATC 压缩配置文档](https://www.hiascend.com/doc_center/source/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0059.html)）。
+- **开发工具：** 与 `luciole-ascend` 共用工具与交互 shell（`zsh` + Oh My Zsh、Neovim + NvChad、`tmux`、`ripgrep`、`clangd`、`fzf`、`eza`、`starship`、`sheldon`、`zoxide`、`witr`、`micromamba`）。
+
+## 常用工作流
+
+### 1. 编译浮点基线模型（`Ascend910B2` / `Ascend310B4`）
+
+在容器内按目标设备设置 `SOC`（见 [ATC 8.5.0 SoC 参数](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/850/devaids/atctool/atlasatcparam_16_0036.html)）和模型固定输入形状 `INPUT_SHAPE`：
+
+```bash
+SOC=Ascend910B2        # 或 Ascend310B4
+INPUT_SHAPE='images:1,3,640,640'
+mkdir -p output
+atc --framework=5 --model=model.onnx --output=output/model-fp \
+  --soc_version="$SOC" --input_shape="$INPUT_SHAPE"
+```
+
+### 2. CPU INT8 校准（AMCT ONNX）与 OM 编译
+
+1. 按模型真实预处理导出连续小端原始 `.bin` 批次至 `calibration/images/`（从 `.npy` 转换：`np.ascontiguousarray(np.load(path), dtype="<f4").tofile(output_path)`）。多输入模型为每个输入单独建目录并使用一致的补零文件名，在 AMCT 选项中用分号按相同顺序分隔。
+2. 复制[校准配置模板](calibration.cfg)，修改 `batch_num`（AMCT 按字典序读取文件）及可选的 `skip_layers`（见 [AMCT 校准参数文档](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/amct/atlasamct_16_0337.html)）：
+
+```bash
+cp /opt/ascend-atc/calibration.cfg quant.cfg
+# 运行 AMCT 前请按实际校准集修改 quant.cfg
+amct_onnx calibration --model=model.onnx --save_path=output/model-int8 \
+  --input_shape="$INPUT_SHAPE" --data_dir=calibration/images \
+  --data_types=float32 --calibration_config=quant.cfg &&
+atc --framework=5 --model=output/model-int8_deploy_model.onnx \
+  --output=output/model-int8 --soc_version="$SOC" --input_shape="$INPUT_SHAPE"
+```
+
+AMCT 会同时输出 `output/model-int8_fake_quant_model.onnx`（CPU 精度仿真）和 `output/model-int8_deploy_model.onnx`（供 ATC 编译）。请在目标硬件（`Ascend910B2` 或 `Ascend310B4`）上用独立验证集对比浮点与 INT8 OM。
+
+### 3. ONNX 工具与 MindStudio Probe（`/opt/onnx`）
+
+镜像在 `PATH` 中直接提供 `onnx-python`、`msprobe`、`onnxsim` 和 `onnxslim`，并为 `/opt/onnx/bin/*` 下的 Python 控制台脚本自动注入 `-E` 以隔离 CANN 的 `PYTHONPATH`：
+
+```bash
+onnx-python -c 'import onnx; print(onnx.__version__)'
+onnxsim model.onnx model-simplified.onnx
+msprobe --help
+```
+
+*（如直接调用 `/opt/onnx/bin/python`，请加上 `-E` 忽略 CANN 的 `PYTHONPATH`。默认使用 ONNX Runtime CPU 执行提供程序与 MindStudio Probe 离线工具。）*
+
+### 4. OM 基准测试（AIS Bench）
+
+在已注册 Ascend Docker Runtime 且驱动兼容 CANN 8.5.0 的 ARM64 宿主机上运行（见 [AIS Bench 指南](https://gitee.com/ascend/tools/blob/master/ais-bench_workload/tool/ais_bench/README.md)）：
+
+```bash
+docker run --pull=never --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled \
+  --mount "type=bind,source=$PWD/work,target=/work" "$IMAGE" \
+  python3.11 -m ais_bench --model /work/output/model-int8.om --device 0
+```
+
+### 5. SSH 登录
+
+容器入口先加载 CANN，再以默认 `key-only` 模式为 `SSH_USER`（默认 `root`）启动 `sshd`。以下示例仅在宿主机回环地址开放 SSH：
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"
@@ -62,62 +123,15 @@ docker run --pull=never --rm -d -p 127.0.0.1:2222:22 \
 ssh -p 2222 root@127.0.0.1
 ```
 
-设置 `SSH_MODE=disabled` 可跳过 sshd。烟测会在公钥文件为空时执行容器命令，确认 SSH 拒绝未授权的密钥，然后添加公钥并通过 SSH 会话验证 CANN。
+无需 SSH 时传入 `-e SSH_MODE=disabled`。
 
-## 编译浮点基线
+## 本地构建与测试
 
-在容器内执行以下命令。将 `SOC` 设为实际目标设备的 ATC SoC 标识，将 `INPUT_SHAPE` 设为模型的固定输入名和维度。示例使用 `Ascend910B2` 和单路 NCHW FP32 张量。 [ATC 8.5.0 SoC 参数](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/850/devaids/atctool/atlasatcparam_16_0036.html)
-
-```bash
-SOC=Ascend910B2
-INPUT_SHAPE='images:1,3,640,640'
-mkdir -p output
-atc --framework=5 --model=model.onnx --output=output/model-fp \
-  --soc_version="$SOC" --input_shape="$INPUT_SHAPE"
-```
-
-## INT8 校准与编译
-
-按实际模型的预处理、输入 dtype 和布局导出有代表性的批次。以上例为准，每个连续的小端 FP32 输入 batch 保存为一个原始 `.bin`，并放入 `calibration/images/`。若预处理后的批次保存在 `.npy` 文件中，可用 `np.ascontiguousarray(np.load(path), dtype="<f4").tofile(output_path)` 写出原始张量。多输入模型按输入分别建目录，同批次在各目录中使用相同的补零文件名。AMCT 的输入名称和形状、数据目录、dtype 各自在对应参数中用分号分隔，顺序保持一致。
-
-复制[校准配置模板](calibration.cfg)，将 `batch_num` 改为 AMCT 要读取的批次数。AMCT 按文件名字典序读取。若某层需要保留浮点，可把 ONNX 节点名填入 `skip_layers`。 [AMCT ONNX 校准参数](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/amct/atlasamct_16_0337.html)
+在联网的原生 ARM64 宿主机上按[根文档清单构建流程](../../README_zh.md#本地构建与烟测)构建并运行必过烟测（目标 `ascend-atc/8.5.0-910b-ubuntu22.04-py3.11`，平台 `linux/arm64`），或在仓库根目录直接 Docker 构建：
 
 ```bash
-cp /opt/ascend-atc/calibration.cfg quant.cfg
-# Edit quant.cfg for the actual calibration set before running AMCT.
-amct_onnx calibration --model=model.onnx --save_path=output/model-int8 \
-  --input_shape="$INPUT_SHAPE" --data_dir=calibration/images \
-  --data_types=float32 --calibration_config=quant.cfg &&
-atc --framework=5 --model=output/model-int8_deploy_model.onnx \
-  --output=output/model-int8 --soc_version="$SOC" --input_shape="$INPUT_SHAPE"
+docker build --platform linux/arm64 -f src/ascend-atc/Dockerfile \
+  -t ascend-atc:8.5.0-910b-ubuntu22.04-py3.11 .
 ```
 
-AMCT 还会生成 `output/model-int8_fake_quant_model.onnx`，供 CPU 使用 AMCT 算子做精度仿真。ATC 读取部署用 ONNX，生成 `output/model-int8.om`。保留校准配置，在 Ascend910B2 上用独立的验证集对比浮点和 INT8 OM。若后续要为 310 系列设备编译，先确认完整 SoC 标识，选择含兼容 CANN 和对应算子包的构建环境，再在目标板上验收 OM。
-
-镜像也在 Toolkit 中安装 AMCT ACL 8.5.0。若要通过 `--compression_optimize_conf` 的 `calibration` 段执行 ATC 内联校准，需要给容器挂载兼容的 NPU，并提供 ATC 压缩配置文件。 [ATC 压缩配置](https://www.hiascend.com/doc_center/source/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0059.html)
-
-## ONNX 工具与 MindStudio Probe
-
-本镜像与 `luciole-ascend` 共用 [ONNX 依赖清单](../_assets/onnx-requirements.txt)，在 `/opt/onnx` 独立的 Python 3.11 环境中安装 ONNX、ONNX Runtime、ONNX Simplifier、ONNX Slim、ONNX Optimizer、ONNX GraphSurgeon、ONNX Converter Common、ONNX Script 和 MindStudio Probe。ARM64 构建在没有可用 wheel 时从源码编译 `onnxoptimizer`。
-
-容器入口会加载厂商的 CANN `PYTHONPATH`。在容器内运行 ONNX 脚本时用 `-E` 忽略该环境变量，运行 CLI 时可以只对当前命令清除它。
-
-```bash
-/opt/onnx/bin/python -E -c 'import onnx; print(onnx.__version__)'
-env -u PYTHONPATH /opt/onnx/bin/onnxsim model.onnx model-simplified.onnx
-env -u PYTHONPATH /opt/onnx/bin/msprobe --help
-```
-
-ONNX Runtime 使用 CPU 执行提供程序。这个环境中的 MindStudio Probe 用于离线分析。必过烟测会检查环境依赖、启动 msProbe CLI，并优化一个小型 ONNX 模型后在 CPU 上执行。
-
-## OM 推理与基准测试
-
-[ATC 依赖](atc-requirements.txt)通过 SHA256 固定官方 `ais-bench` 和 `aclruntime` 0.0.2 wheel。AIS Bench 使用厂商 Python 3.11，`aclruntime` 使用对应的 ARM64 CPython 3.11 wheel。必过烟测运行 `python3.11 -m ais_bench --help`，检查 CLI 能否加载原生 runtime。 [Ascend AIS Bench 推理工具指南](https://gitee.com/ascend/tools/blob/master/ais-bench_workload/tool/ais_bench/README.md)
-
-在已注册 Ascend Docker Runtime 且驱动与 CANN 8.5.0 兼容的 ARM64 主机上，从仓库根目录对上面生成的模型进行基准测试：
-
-```bash
-docker run --pull=never --rm --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled \
-  --mount "type=bind,source=$PWD/work,target=/work" "$IMAGE" \
-  python3.11 -m ais_bench --model /work/output/model-int8.om --device 0
-```
+必过烟测会检查 AMCT ACL、为 `Ascend910B2` 与 `Ascend310B4` 编译浮点及 INT8 OM、检查三套环境的 Python 工具、验证 `msprobe` 与 ONNX CPU 执行、检查 `ais_bench`、启动交互式 `zsh`，并验证加载 CANN 后的 root SSH 登录。

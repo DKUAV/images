@@ -1,75 +1,79 @@
 # luciole-cuda-base
 
-Shared NVIDIA PyTorch/CUDA base with system tools, GUI dependencies, Python packages, CMake, networking libraries and a configured user account.
+Shared NVIDIA PyTorch/CUDA base image with system tools, GUI/WSLg dependencies, Python packages, CMake, micromamba, networking libraries, and a preconfigured `luciole` account.
 
 > 中文文档：[README_zh.md](README_zh.md)
 
-## Registry and platforms
+## Overview
 
-`ghcr.io/dkuav/luciole-cuda-base:pytorch26.06-py3` — `linux/amd64` and `linux/arm64`.
-Main advances the explicit variant channel. Build tags include variant, SHA12 and run ID/attempt; formal versions promote verified builds without rebuilding.
-
-## Contents
-
-| Category | Details |
+| Property | Value |
 | --- | --- |
-| Base | `nvcr.io/nvidia/pytorch:26.06-py3`, with Python, PyTorch and CUDA supplied upstream |
-| System / build | vim, Git/LFS, tmux, ripgrep, fd, bat, ffmpeg, GCC, Ninja, GDB, CMake 4.3.2 |
-| Python packages | Shared [development requirements](../../vendor/image-kit/assets/python-dev-requirements.txt), including uv, ty, Ruff, setuptools, setuptools-scm, Hatchling, hatch-vcs, editables, uv_build, wheel and packaging; CUDA-specific OpenCV and vision packages use [luciole-cuda-pip-packages.sh](../_scripts/python/luciole-cuda-pip-packages.sh). CUDA retains `numpy<2.0.0`. |
-| Networking libraries | libdatachannel v0.24.5, rpclib v2.3.0, iceoryx v2.0.8 |
-| GUI | WSLg dependencies, D-Bus, CJK fonts, Mesa and PulseAudio |
-| OpenCV | apt `libopencv-dev` plus pip packages; `opencv.sh` is disabled, so NVIDIA OpenCV is not quarantined by this Dockerfile |
-| Mirrors | Canonical's Azure archive on amd64 and Ubuntu Ports on arm64, both over HTTPS. APT uses a 30-second HTTPS network timeout and retries failed downloads up to three times. The base uses upstream PyPI. Final images switch to Aliyun. |
-| Editor / timezone | `EDITOR=vim`, `VISUAL=vim`, default `Asia/Shanghai` |
+| Registry | `ghcr.io/dkuav/luciole-cuda-base:pytorch26.06-py3` |
+| Platforms | `linux/amd64`, `linux/arm64` |
+| Base image | `nvcr.io/nvidia/pytorch:26.06-py3` |
+| Default user / command | `root` / `/bin/bash` (preconfigured `luciole` user: UID/GID `1000`, passwordless `sudo`) |
+| Default SSH mode | `key-only` (`SSH_USER=luciole`; starts even without `authorized_keys`; root SSH disabled) |
+| Smoke policy | Advisory (assertion failures reported without blocking publication) |
 
-## Micromamba
-
-The image includes micromamba 2.10.0 for creating separate Conda environments. The installer verifies the binary for each architecture. Run `micromamba --version` to check the executable, then create and use an environment inside the container.
-
-```bash
-micromamba create -y -p "$HOME/envs/tools" -c conda-forge python=3.11
-micromamba run -p "$HOME/envs/tools" python --version
-```
-
-## User and entrypoint
-
-The default container user is `root` and the default command is `/bin/bash`. The configured `luciole` account has UID/GID 1000 and passwordless sudo. The base does not override the upstream working directory.
-
-Dockerfile `USER` controls identity, including when ENTRYPOINT is overridden. The shared entrypoint starts sshd according to `SSH_MODE` and then executes the command. Password mode is the default, but `luciole` is initially locked and the image has no password. Root SSH login is disabled with the default `DEFAULT_USER=luciole`. `APP_USER` is metadata; use `docker run --user root` for an explicit root session.
-
-## Build arguments
-
-The [manifest](image.yml) supplies these values for standard builds. Dockerfile defaults remain available for direct builds. Update both when changing defaults.
-
-| Argument | Default | Meaning |
-| --- | --- | --- |
-| `BASE_IMAGE` | `nvcr.io/nvidia/pytorch:26.06-py3` | External base; manifest digest may pin it |
-| `TZ` | `Asia/Shanghai` | Timezone |
-| `SYSTEM_UPGRADE` | `true` | Upgrade installed packages during system initialization |
-| `CMAKE_VERSION` | `4.3.2` | CMake release |
-| `MICROMAMBA_VERSION` | `2.10.0-0` | Upstream release tag |
-| `MICROMAMBA_SHA256_AMD64` and `MICROMAMBA_SHA256_ARM64` | Pinned in the manifest | SHA-256 of each release binary |
-| `LIBDATACHANNEL_VERSION` | `v0.24.5` | libdatachannel release |
-| `RPCLIB_VERSION` | `v2.3.0` | rpclib release |
-| `ICEORYX_VERSION` | `v2.0.8` | iceoryx release |
-| `USERNAME` | `luciole` | Configured account; must match internal base |
-| `USER_UID` | `1000` | Account UID |
-| `USER_GID` | `1000` | Account GID; direct builds default to USER_UID |
-| `USER_GROUPS` | Empty | Comma-separated existing supplementary groups; root requires empty |
-
-## Quick start
+## Quick Start
 
 ```bash
 docker pull ghcr.io/dkuav/luciole-cuda-base:pytorch26.06-py3
 docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-base:pytorch26.06-py3
 ```
 
-## Manifest build and tests
+## What's Included
 
-Install tooling as described in the [root guide](../../README.md#local-build-and-smoke-tests). Use the native `linux/arm64` platform on ARM64 hosts.
+| Category | Details |
+| --- | --- |
+| Base stack | `nvcr.io/nvidia/pytorch:26.06-py3` (Python, PyTorch, and CUDA provided upstream) |
+| System & build tools | `vim`, `git`/`git-lfs`, `tmux`, `ripgrep`, `fd`, `bat`, `ffmpeg`, `landscape-common`, `gosu`, `sudo`, GCC, Ninja, GDB, CMake `4.3.2` |
+| Python packages | Shared [dev requirements](../../vendor/image-kit/assets/python-dev-requirements.txt) (`uv`, `ty`, `ruff`, `setuptools`, `setuptools-scm`, `hatchling`, `hatch-vcs`, `editables`, `uv_build`, `wheel`, `packaging`) + CUDA OpenCV/vision packages via [luciole-cuda-pip-packages.sh](../_scripts/python/luciole-cuda-pip-packages.sh); retains `numpy<2.0.0` |
+| Conda environments | `micromamba` `2.10.0` (checksum-verified per architecture) |
+| Networking libraries | `libdatachannel` `v0.24.5`, `rpclib` `v2.3.0`, `iceoryx` `v2.0.8` |
+| GUI / WSLg | WSLg dependencies, D-Bus, CJK fonts, Mesa, PulseAudio |
+| OpenCV | apt `libopencv-dev` + pip packages (`opencv.sh` is currently disabled; NVIDIA's bundled OpenCV is not quarantined) |
+| Mirrors | Canonical Azure archive (`amd64`) / Ubuntu Ports (`arm64`) over HTTPS (30s timeout, 3 retries); upstream PyPI. Derived dev/runtime images switch to Aliyun. |
+| Defaults | `EDITOR=vim`, `VISUAL=vim`, `TZ=Asia/Shanghai`, upstream working directory |
+
+## Usage
+
+### Micromamba
+
+Use `micromamba` to create isolated Conda environments without disturbing the base Python stack:
 
 ```bash
-# Run from the repository root after installing the tooling.
+micromamba --version
+micromamba create -y -p "$HOME/envs/tools" -c conda-forge python=3.11
+micromamba run -p "$HOME/envs/tools" python --version
+```
+
+### User Identity & SSH
+
+The Dockerfile `USER` controls container command identity (even if `ENTRYPOINT` is overridden), while the shared entrypoint (`/usr/local/bin/docker-entrypoint`) manages `sshd` based on `SSH_MODE` and `SSH_USER`.
+
+- **Key-only login (default `SSH_MODE=key-only`):** Add your public key to `/home/luciole/.ssh/authorized_keys` (via `docker exec` or a host mount; use `0700` for `.ssh` and `0600` for `authorized_keys`). If `authorized_keys` is missing or empty, the container logs a notice and still starts.
+- **Password login:** The `luciole` account starts locked with no baked-in password. Pass `-e SSH_MODE=password`, mount a non-empty secret file with restricted permissions, and point `SSH_PASSWORD_FILE` to it:
+
+  ```bash
+  docker run -dit --gpus all -p 2222:22 \
+    -e SSH_MODE=password \
+    -e SSH_PASSWORD_FILE=/run/secrets/ssh-password \
+    -v "$HOME/.config/luciole/ssh-password:/run/secrets/ssh-password:ro" \
+    ghcr.io/dkuav/luciole-cuda-base:pytorch26.06-py3
+  ssh -p 2222 luciole@localhost
+  ```
+
+- **Disable SSH:** Pass `-e SSH_MODE=disabled` when SSH is not needed.
+- **Root SSH:** Disabled by default (`SSH_USER=luciole`). Setting `SSH_USER=root` allows root SSH (`/root/.ssh/authorized_keys` in `key-only` mode, or a required non-empty `SSH_PASSWORD_FILE` in `password` mode). Only publish port 22 on trusted interfaces.
+
+## Build & Test Locally
+
+### Manifest / Bake Build (Recommended)
+
+Initialize the `vendor/image-kit` submodule and Python tooling as described in the [root guide](../../README.md#local-build-and-smoke-tests), then run from the repository root (use `linux/arm64` on ARM64 hosts):
+
+```bash
 python -m image_kit plan --target luciole-cuda-base/pytorch26.06-py3 --output build-plan.json
 revision=$(git rev-parse HEAD)
 python -m image_kit bake --plan build-plan.json --owner dkuav \
@@ -80,49 +84,38 @@ python -m image_kit test --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/amd64
 ```
 
-The Bake path builds the current checkout's dependencies. Only the explicitly selected image is marked for publication. Advisory: assertion failures are reported without blocking publication. Docker/build/missing-script errors always fail, including for advisory images.
+### Direct Docker / Compose Build
 
-## Compose and direct builds
+`docker-compose.yml` for the base image is build-only:
 
 ```bash
 cd src/luciole-cuda-base
 docker compose build
-# From the repository root:
+# Or from the repository root:
 docker build -f src/luciole-cuda-base/Dockerfile -t luciole-cuda-base .
 ```
 
-Direct final-image Docker/Compose builds use the published base by default. Use Bake to validate same-checkout dependencies. Base Compose is build-only; dev/runtime Compose configure interactive terminals and map SSH `2222:22`.
+### Build Arguments
 
-## SSH
+Standard builds read these values from [image.yml](image.yml); keep Dockerfile defaults in sync when updating them.
 
-```bash
-docker run -dit --gpus all -p 2222:22 -e SSH_PASSWORD_FILE=/run/secrets/ssh-password \
-  -v "$HOME/.config/luciole/ssh-password:/run/secrets/ssh-password:ro" ghcr.io/dkuav/luciole-cuda-base:pytorch26.06-py3
-ssh -p 2222 luciole@localhost
-```
+| Argument | Default | Description |
+| --- | --- | --- |
+| `BASE_IMAGE` | `nvcr.io/nvidia/pytorch:26.06-py3` | Upstream base image (optional manifest digest pin) |
+| `TZ` | `Asia/Shanghai` | Container timezone |
+| `SYSTEM_UPGRADE` | `true` | Upgrade installed apt packages during base setup |
+| `CMAKE_VERSION` | `4.3.2` | CMake version |
+| `MICROMAMBA_VERSION` | `2.10.0-0` | Micromamba release tag |
+| `MICROMAMBA_SHA256_AMD64` / `_ARM64` | Pinned in `image.yml` | Binary SHA-256 checksums per architecture |
+| `LIBDATACHANNEL_VERSION` | `v0.24.5` | `libdatachannel` release |
+| `RPCLIB_VERSION` | `v2.3.0` | `rpclib` release |
+| `ICEORYX_VERSION` | `v2.0.8` | `iceoryx` release |
+| `USERNAME` | `luciole` | Managed non-root account (must match child images) |
+| `USER_UID` / `USER_GID` | `1000` / `1000` | Account UID and GID |
+| `USER_GROUPS` | *(empty)* | Comma-separated existing supplementary groups (must be empty for `root`) |
 
-Before running this example, create a nonempty `$HOME/.config/luciole/ssh-password` file with restricted permissions. The default `SSH_MODE=password` starts sshd, but `luciole` is initially locked. For password access, mount a nonempty secret file and set `SSH_PASSWORD_FILE` to its container path. For key access, set `SSH_MODE=key-only` and add your public key to `/home/luciole/.ssh/authorized_keys` before logging in. Set `SSH_MODE=disabled` when SSH is unnecessary. Root SSH login is disabled with the default `DEFAULT_USER=luciole`; host keys are ensured at container startup. Publish port 22 only on a trusted interface. Compose maps host port 2222 without supplying credentials.
+## Known Upstream Notes
 
-The entrypoint allows only the SSH login account selected by `DEFAULT_USER`. For `DEFAULT_USER=root`, key-only login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
-
-## Known upstream issues
-
-`opencv.sh` is currently disabled. Apt OpenCV is installed by dev-tools, but the Dockerfile does not quarantine NVIDIA's installation or guarantee that `find_package(OpenCV)` resolves to apt. Python packages are installed separately. The advisory smoke test requires an apt-owned CMake configuration and compiles, links and runs a C++ probe, checking that CMake, headers and the runtime report the same version. It accepts the installed apt version rather than requiring the historical 4.5.x release. Python `cv2` import is checked separately.
-
-Historical [OpenCV analysis](../../docs/opencv-status.md) and [linker diagnostics](../../docs/ld-cache-notes.md) contain evidence from specific older builds. This base Dockerfile currently has no HPC-X fixup step. The manual diagnostic workflow remains available; this build migration does not resolve upstream compatibility issues.
-
-See [build architecture](../../docs/build-architecture.md) and [manifest reference](../../docs/manifest-reference.md) for configuration and release details.
-
-The shared system installer still accepts `--timezone` and `--upgrade` through explicit Dockerfile arguments. The libdatachannel, rpclib and iceoryx installers take explicit `--version` arguments from the Dockerfile; their version environment variables are no longer read. `user.sh --groups` receives `USER_GROUPS` from the manifest. Referenced groups must already exist; an empty value adds no supplementary groups, and malformed lists or nonempty groups for root are rejected. Dev/runtime inherit these groups from the base.
-
-Shared scripts and assets come from the commit-pinned `vendor/image-kit` submodule; Luciole extensions remain in `src/_scripts/` and `src/_assets/`. Manifests declare every copied input. Initialize the component with `git submodule update --init --recursive` before building.
-
-The shared entrypoint is installed as `/usr/local/bin/docker-entrypoint`. In `key-only` mode, it logs a message if `authorized_keys` is missing or empty and continues startup. Add a public key with `docker exec` when using the image's own `.ssh` directory, or update the mounted file on the host. Use modes `0700` for `.ssh` and `0600` for `authorized_keys`.
-
-image-kit installs `gosu` and `sudo`; local `luciole-dev-tools.sh` adds `landscape-common`. CUDA dev/runtime inherit these tools from the base.
-
-`SYSTEM_UPGRADE` defaults to `true` and is explicitly passed from the manifest and Dockerfile to component `system.sh --upgrade`. The local CUDA pip wrapper upgrades pip, then the component unconditionally reinstalls pip-managed psutil and resolves the common development requirements together with Luciole vision extensions.
-
-The manifest explicitly declares the shared smoke helper with `variants[].tests[].library`; the pinned image-kit package runs the build and smoke contract.
-
-Publication uses YAML `name` independently of the directory and explicit variant channels. Verified build tags are `<variant>-<sha12>-<run-id>-<attempt>`; formal `<variant>-vMAJOR.MINOR.PATCH` tags promote an existing successful main publication receipt. All required native workers must pass before public tags advance. Historical tags remain available.
+- **OpenCV:** `opencv.sh` is disabled, so NVIDIA's bundled OpenCV is not quarantined and `find_package(OpenCV)` is not guaranteed to resolve to apt. The advisory smoke test checks that CMake resolves an apt-owned OpenCV config with matching CMake, header, and runtime versions, and checks Python `cv2` import separately.
+- **Historical diagnostics:** See [OpenCV Status](../../docs/opencv-status.md) and [Linker Diagnostics](../../docs/ld-cache-notes.md) for past investigation records (no HPC-X fixup step is currently applied in this Dockerfile).
+- **Architecture & tagging:** See [Build Architecture](../../docs/build-architecture.md) and [Manifest Reference](../../docs/manifest-reference.md).

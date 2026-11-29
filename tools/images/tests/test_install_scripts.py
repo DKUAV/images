@@ -315,7 +315,7 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
         [
             config.as_posix(),
             user_config.as_posix(),
-            "--default-user",
+            "--user",
             user,
             "--mode",
             mode,
@@ -344,7 +344,7 @@ chpasswd() { cat >/dev/null; }; export -f chpasswd
         '"${USER_HOME}/.ssh/authorized_keys"', '"${TEST_KEY}"'
     )
     setup = (
-        '\nDEFAULT_USER="$1"; SSH_MODE="$2"; TEST_KEY="$3"; SSH_PASSWORD_FILE="$4"\n'
+        '\nSSH_USER="$1"; SSH_MODE="$2"; TEST_KEY="$3"; SSH_PASSWORD_FILE="$4"\n'
         'TEST_USER_CONFIG="$5"; shift 5; unset BASH_ENV\n'
     )
     args = [
@@ -482,3 +482,39 @@ dirname() { printf '%s' "${TEST_INSTALLER_DIR}"; }
     assert "--upgrade\npip\n" in result.stdout
     assert "--ignore-installed\npsutil\n" in result.stdout
     assert f"--requirement\n{requirements.as_posix()}\n" in result.stdout
+
+
+def test_ascend_atc_onnx_shebang_isolation(tmp_path: Path) -> None:
+    """Ensure ascend-atc patches /opt/onnx console script shebangs with -E safely.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Isolated fake ``/opt/onnx/bin`` directory.
+    """
+    dockerfile = (ROOT / "src/ascend-atc/Dockerfile").read_text(encoding="utf-8")
+    snippet = dockerfile.split("&& /opt/onnx/bin/python - <<'PY'\n", 1)[1].split(
+        "\nPY\n", 1
+    )[0]
+    (tmp_path / "msprobe").write_bytes(b"#!/opt/onnx/bin/python\nimport sys\n")
+    (tmp_path / "onnxsim").write_bytes(b"#!/opt/onnx/bin/python3.11\nimport sys\n")
+    (tmp_path / "already").write_bytes(b"#!/opt/onnx/bin/python -E\nimport sys\n")
+    (tmp_path / "activate").write_bytes(b"#!/bin/sh\necho hi\n")
+    (tmp_path / "binary").write_bytes(b"\x7fELF\x00\x01\x02\nrest")
+
+    exec(
+        snippet.replace('Path("/opt/onnx/bin")', f'Path("{tmp_path.as_posix()}")'),
+        {},
+    )
+
+    assert (tmp_path / "msprobe").read_bytes() == (
+        b"#!/opt/onnx/bin/python -E\nimport sys\n"
+    )
+    assert (tmp_path / "onnxsim").read_bytes() == (
+        b"#!/opt/onnx/bin/python3.11 -E\nimport sys\n"
+    )
+    assert (tmp_path / "already").read_bytes() == (
+        b"#!/opt/onnx/bin/python -E\nimport sys\n"
+    )
+    assert (tmp_path / "activate").read_bytes() == b"#!/bin/sh\necho hi\n"
+    assert (tmp_path / "binary").read_bytes() == b"\x7fELF\x00\x01\x02\nrest"

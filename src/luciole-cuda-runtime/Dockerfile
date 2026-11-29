@@ -28,10 +28,6 @@ RUN rm -rf /tmp/scripts
 # why this remains necessary on Tier 2 images.
 RUN ldconfig
 
-# Tell the inherited entrypoint what user we are. NOTE: with the Docker-USER +
-# sudo-sshd design, the entrypoint no longer needs APP_USER itself; we keep the
-# ENV for documentation / tooling that introspects it.
-ENV APP_USER=${USERNAME}
 ENV HOME=/home/${USERNAME}
 # Real `USER` directive below — this is the actual privilege gate. The
 # container boots as luciole; entrypoint uses luciole's passwordless sudo to

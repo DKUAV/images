@@ -1,49 +1,76 @@
-# Ascend Torch 推理服务镜像
+# ascend-torch-infer-server
 
-本 ARM64 镜像基于 [ascend-peft](../ascend-peft/README_zh.md)，发布为 `ghcr.io/dkuav/ascend-torch-infer-server`。英文说明见 [README.md](README.md)。
+面向昇腾 910B（ARM64）的推理服务基础镜像，基于 [ascend-peft](../ascend-peft/README_zh.md)，新增 Flask、Flask-CORS 与 MinIO Python SDK。
 
-## 依赖和运行方式
+> English documentation: [README.md](README.md)
 
-本镜像的 [requirements.txt](requirements.txt) 添加 `flask`、`flask-cors` 和 `minio`（MinIO Python SDK），并继承 PEFT、pycocotools、TensorBoard 及模型可视化依赖。镜像为应用提供推理服务依赖，默认命令沿用父镜像的 Bash；运行时需提供应用及启动命令。MinIO 对象存储服务单独运行。
+## 镜像概览
 
-向默认 Python 环境安装依赖前，Dockerfile 将父镜像全部已安装包版本记录到 `/opt/image-python/infer-server-constraints.txt`，并将其作为 pip 约束。这会保留 PEFT 软件栈，包括五个 Triton 辅助包版本，原始厂商约束文件保持不变。不兼容的依赖会使构建失败。默认 Python 环境安装完成后执行 `ascend-pip-check`。
+| 属性 | 说明 |
+| --- | --- |
+| 镜像地址 | `ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` |
+| 支持平台 | `linux/arm64` |
+| 基础镜像 | [ascend-peft](../ascend-peft/README_zh.md)（`2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`） |
+| 默认用户 / 工作目录 / Shell | `root`（`HOME=/root`）/ `/work` / Bash（继承自父镜像） |
+| 默认 SSH 模式 | `key-only`（`SSH_USER=root`，继承自父镜像） |
+| 烟测策略 | 必须通过（仅需 CPU；NPU 与服务集成测试需在宿主机单独运行） |
 
-本镜像从 `luciole-ascend` 继承 micromamba、AMCT、ONNX 工具、MindStudio Probe、AIS Bench 和 `aclruntime`。必过烟测会在 CPU 上验证 ONNX 工具，并检查每套 Python 环境中的开发和视觉依赖。 [模型编译与部署说明](../luciole-ascend/README_zh.md#模型编译与部署)
+## 快速开始
 
-镜像继承 root、`HOME=/root`、`/work`、Ascend 入口和公钥 SSH 策略。容器可以在配置公钥前启动。SSH 登录账号由 `DEFAULT_USER` 选定，默认为 root。宿主机 runtime、驱动要求和 SSH 凭据说明见 [Ascend 运行指南](../luciole-ascend/README_zh.md#使用-npu)。
+宿主机需具备昇腾 910B 驱动与 Ascend Docker Runtime（详见 [Ascend 运行指南](../luciole-ascend/README_zh.md#使用-npu)）。生产运行时请挂载应用代码并指定启动命令（MinIO 对象存储需单独部署）：
 
-## 构建与测试
+```bash
+IMAGE=ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
+docker pull "$IMAGE"
 
-在原生 ARM64 主机上，从仓库根目录执行：
+# 无 SSH 的交互式会话
+docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE"
+
+# NPU 硬件验证
+docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" \
+  bash -s < src/_tests/npu-ascend.sh
+```
+
+### 使用 Docker Compose
+
+本地 [docker-compose.yml](docker-compose.yml) 运行已发布镜像，启用 `runtime: ascend`、映射 SSH `8101:22`、挂载 `./mount` 到 `/work`、默认暴露 8 张 NPU，并将 `${SSH_CONFIG_DIR:-./secret}` 只读挂载到 `/root/.ssh`：
+
+```bash
+export SSH_CONFIG_DIR=/srv/ascend-infer/ssh
+export ASCEND_VISIBLE_DEVICES=0
+sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
+# 可选：添加公钥以启用 SSH 登录
+# sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
+docker compose -f src/ascend-torch-infer-server/docker-compose.yml up -d
+```
+
+## 内置内容
+
+- **推理服务依赖（[requirements.txt](requirements.txt)）：** `flask`、`flask-cors` 与 `minio`（MinIO Python SDK）。
+- **继承软件栈：** 完整继承 [ascend-peft](../ascend-peft/README_zh.md)（PyTorch/TorchNPU、PEFT、Transformers、Triton Ascend、FLA、`pycocotools`、TensorBoard、Graphviz/torchview）与 [luciole-ascend](../luciole-ascend/README_zh.md#模型编译与部署) 的部署工具（`micromamba`、AMCT、`/opt/onnx`、MindStudio Probe、AIS Bench）。
+- **依赖快照保护：** 安装前 Dockerfile 会将父镜像全部已安装包版本记录至 `/opt/image-python/infer-server-constraints.txt` 作为 `pip` 约束（完整保留 PEFT 软件栈及 5 个 Triton 辅助包版本，不修改原始厂商约束），安装完成后执行 `ascend-pip-check`。
+
+## 本地构建与测试
+
+在原生 ARM64 宿主机仓库根目录执行（会通过 `ascend_peft` 命名上下文构建并测试本地 `luciole-ascend` 与 `ascend-peft`，但不将其纳入发布）：
 
 ```bash
 git submodule update --init --recursive
 uv sync --locked --extra dev
 source .venv/bin/activate
-python -m image_kit plan --target ascend-torch-infer-server/2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12 --output build-plan.json
-python -m image_kit bake --plan build-plan.json --owner dkuav --revision "$(git rev-parse HEAD)" --platform linux/arm64 --mode load --output docker-bake.load.json
+python -m image_kit plan --target ascend-torch-infer-server/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
+revision=$(git rev-parse HEAD)
+python -m image_kit bake --plan build-plan.json --owner dkuav \
+  --revision "$revision" --platform linux/arm64 --mode load --output docker-bake.load.json
 docker buildx bake -f docker-bake.load.json
-python -m image_kit test --plan build-plan.json --owner dkuav --revision "$(git rev-parse HEAD)" --platform linux/arm64
+python -m image_kit test --plan build-plan.json --owner dkuav \
+  --revision "$revision" --platform linux/arm64
 ```
 
-计划构建、测试当前工作区的 `luciole-ascend` 和 `ascend-peft` 两级父镜像，但不选择它们发布。新镜像使用 `ascend_peft` 命名上下文。修改任一级父镜像会选择下游镜像。只修改本镜像的依赖文件时，只选择本镜像。
-
-必须通过的烟测重跑两级父镜像检查，比较继承包版本与快照，调用 Flask CLI，通过 Flask 测试客户端验证 JSON 响应体和 CORS 响应头，在无网络访问的情况下初始化 MinIO 客户端。实际对象存储访问和模型推理需在兼容 NPU 主机上通过应用集成测试验证。另见独立的[硬件检查](../_tests/npu-ascend.sh)。
-
-直接构建默认使用已发布的 `ascend-peft` 父镜像：
+直接 Docker 构建（默认基于**已发布**的 `ascend-peft`，可通过 `--build-arg BASE_TAG=...` 覆盖）：
 
 ```bash
 docker build -f src/ascend-torch-infer-server/Dockerfile -t ascend-torch-infer-server .
 ```
 
-可通过 `BASE_TAG` 选择其他已发布的父镜像标签。发布使用 variant 通道 `2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12`、不可覆盖的 `<variant>-<sha12>-<run-id>-<attempt>` 构建标签，以及从收据提升的 `<variant>-vMAJOR.MINOR.PATCH` 正式版本。
-
-## 运行
-
-无需 SSH 的交互会话：
-
-```bash
-IMAGE=ghcr.io/dkuav/ascend-torch-infer-server:2.10.0.post7-cann9.2.0-infer-server-910b-ubuntu22.04-py3.12
-docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE"
-docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
-```
+必过烟测会复跑两级父镜像检查、比对全部继承包版本与快照、验证 Flask CLI、通过 Flask 测试客户端检查 JSON 响应与 CORS 头，以及离线初始化 MinIO 客户端。CI 与标签细节见[构建架构](../../docs/build-architecture.md)。

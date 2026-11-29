@@ -1,41 +1,78 @@
-# Luciole Ascend development image
+# luciole-ascend
 
-This ARM64 image builds on `ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` and publishes as `ghcr.io/dkuav/luciole-ascend`. The base tag is fixed, but its digest is deliberately not pinned. See the [Chinese guide](README_zh.md).
+Kunpeng ARM64 development and model deployment image for Ascend 910B, built on `ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12`.
 
-## Contents and build
+> 中文文档：[README_zh.md](README_zh.md)
 
-The vendor base supplies Python 3.12, PyTorch 2.10.0, TorchNPU 2.10.0.post7 and CANN 9.2.0. Shared scripts install system tools, CMake 4.3.2, SSH and the development shell. The image retains the vendor root account and uses `/root` as HOME so root-owned CANN scripts remain readable. The default Python uses the shared `vendor/image-kit/assets/python-dev-requirements.txt`. Ascend's installer preserves the versions of preinstalled vendor packages. Login shells and the entrypoint restore the CANN environment. ROS 2 and the CUDA networking library steps are not included.
+## Overview
 
-The vendor Python 3.12, `/opt/amct` and `/opt/onnx` each include development and packaging tools such as uv, ty, Ruff, pytest, setuptools, Hatchling and uv_build, plus `opencv-contrib-python`, `scikit-image` and `h5py`. Each environment resolves its dependencies against its own version requirements. The required smoke test checks these tools in all three environments. [Isolated development requirements](../_assets/ascend-python-dev-requirements.txt) · [Vision requirements](../_assets/ascend-vision-requirements.txt)
+| Property | Value |
+| --- | --- |
+| Registry | `ghcr.io/dkuav/luciole-ascend:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` |
+| Platform | `linux/arm64` |
+| Base image | `ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` (tagged, unpinned digest) |
+| Default user / workdir / shell | `root` (`HOME=/root`) / `/work` / Bash (login shell: `zsh`) |
+| Default SSH mode | `key-only` (`SSH_USER=root`; starts even without `authorized_keys`) |
+| Mirrors | Upstream `apt` and `pip` sources |
+| Smoke policy | Required (CPU-only; run `src/_tests/npu-ascend.sh` separately on an NPU host) |
 
-The shared developer tools include the Graphviz system executable. PEFT dependencies and the `graphviz` and `torchview` Python packages are installed in the derived [ascend-peft image](../ascend-peft/README.md).
+## Quick Start
 
-The developer shell verifies pinned ARM64 binaries for Sheldon, zoxide and Witr before installation.
+### Running with an NPU
 
-The package check permits only three exact known vendor diagnostics: the `mindstudio-kl 26.2.0` NumPy bound and the two missing `ms-service-profiler 26.0.0` OTLP exporters. Other dependency errors fail the build. This does not establish compatibility for the affected vendor features. The image keeps upstream apt and pip sources.
-
-Build and run smoke checks on a native ARM64 host:
+Requires an ARM64 host with a compatible Ascend 910B driver and Ascend Docker Runtime (check [Huawei CANN compatibility](https://www.hiascend.com/developer/download/compatibility)):
 
 ```bash
-python -m image_kit plan --target luciole-ascend/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
-python -m image_kit bake --plan build-plan.json --owner dkuav --revision "$(git rev-parse HEAD)" --platform linux/arm64 --mode load --output docker-bake.load.json
-docker buildx bake -f docker-bake.load.json
-python -m image_kit test --plan build-plan.json --owner dkuav --revision "$(git rev-parse HEAD)" --platform linux/arm64
+IMAGE=ghcr.io/dkuav/luciole-ascend:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
+docker pull "$IMAGE"
+
+# Interactive shell without SSH
+docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE"
+
+# Hardware NPU verification
+docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" \
+  bash -s < src/_tests/npu-ascend.sh
 ```
 
-Direct builds use the tagged vendor base by default and the repository root as context. Compose only runs published images and has no `build` section; use the manifest/Bake commands above to build and test this checkout. CI publishes explicit variant and batch-qualified build tags after all native checks pass. The required smoke test needs no NPU and does not verify hardware compatibility.
+### Running with Docker Compose (SSH Enabled)
 
-## Micromamba
+The local [docker-compose.yml](docker-compose.yml) runs the published image with `runtime: ascend`, `8 GiB` shared memory, `SYS_PTRACE` / `seccomp:unconfined` debugging support, `./mount` mounted at `/work`, `${SSH_CONFIG_DIR:-./secret}` mounted read-only at `/root/.ssh` (must already exist on the host), SSH on port `8101:22`, and `ASCEND_VISIBLE_DEVICES` defaulting to `0,1,2,3,4,5,6,7`.
 
-The image includes micromamba 2.10.0 for creating separate Conda environments. The manifest pins the release and its ARM64 checksum. Run `micromamba --version` to check the executable. See the [environment creation example](../luciole-cuda-base/README.md#micromamba).
+From the repository root on a Linux host:
 
-## Model compilation and deployment
+```bash
+docker info --format '{{json .Runtimes}}'  # Confirm the ascend runtime is registered
+sudo install -d -m 0700 src/luciole-ascend/secret
+sudo install -m 0600 ~/.ssh/id_ed25519.pub src/luciole-ascend/secret/authorized_keys
+# Optional: override for hosts with fewer NPUs
+# export ASCEND_VISIBLE_DEVICES=0,1
+docker compose -f src/luciole-ascend/docker-compose.yml pull
+docker compose -f src/luciole-ascend/docker-compose.yml up -d
+docker compose -f src/luciole-ascend/docker-compose.yml exec app npu-smi info
+docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
+```
 
-### AMCT quantization
+> **SSH & permissions:** `src/luciole-ascend/secret/` and `authorized_keys` must be owned by `root` with modes `0700` and `0600`. Server host keys live under `/etc/ssh/ssh_host_*` outside this mount. To use password SSH as `root`, set `SSH_MODE=password` and mount a non-empty `SSH_PASSWORD_FILE`. Only publish port 22 on trusted interfaces.
 
-The image installs AMCT ACL 9.2.0 into the CANN Toolkit and AMCT ONNX 0.24.1 into an isolated Python 3.12 environment at `/opt/amct`. The `amct_onnx` command runs in that environment with ONNX 1.18.0, ONNX Runtime 1.20.0 and the matching custom operators. Its [requirements](amct-requirements.txt) resolve separately from `/opt/onnx` and the vendor Python environment. [AMCT ONNX compatibility](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/910/devaids/amct/atlasamct_16_0014.html)
+## What's Included
 
-Run `amct_onnx calibration --help` for the CPU calibration command. Use representative input batches with the model's real preprocessing and layout. For example, place raw NCHW float32 batches in `calibration/images/` and adjust the sample shape and batch count below. Use an ONNX model with IR version 10 or earlier for ONNX Runtime 1.20. [ONNX Runtime compatibility](https://onnxruntime.ai/docs/reference/compatibility.html)
+| Category | Details |
+| --- | --- |
+| Vendor stack | Python 3.12, PyTorch 2.10.0, TorchNPU 2.10.0.post7, CANN 9.2.0 (automatically sourced by login shells and the entrypoint; `HOME=/root` preserves access to root-owned CANN scripts) |
+| System & dev tools | Shared dev tools (including Graphviz `dot`), `landscape-common`, CMake `4.3.2`, `micromamba` `2.10.0`, SSH, and zsh/Neovim dev shell (verified ARM64 binaries for Sheldon, zoxide, and Witr). Does not include ROS 2 or CUDA networking libraries. |
+| Three Python environments | Vendor Python 3.12, `/opt/amct`, and `/opt/onnx` each include [dev/packaging tools](../_assets/ascend-python-dev-requirements.txt) (`uv`, `ty`, `ruff`, `pytest`, `setuptools`, `hatchling`, `uv_build`, etc.) and [vision packages](../_assets/ascend-vision-requirements.txt) (`opencv-contrib-python`, `scikit-image`, `h5py`), resolved against each environment's own constraints. |
+| Vendor constraint guard | Preserves preinstalled vendor package versions. Dependency checks allow only three known upstream diagnostics (`mindstudio-kl 26.2.0` NumPy bound and two missing `ms-service-profiler 26.0.0` OTLP exporters); any other conflict fails the build. |
+
+> **Micromamba:** Run `micromamba --version` to verify the checksum-pinned ARM64 binary; see the [environment creation example](../luciole-cuda-base/README.md#micromamba). For PEFT, `graphviz`, and `torchview` Python bindings, use [ascend-peft](../ascend-peft/README.md).
+
+## Model Compilation and Deployment
+
+### AMCT Quantization
+
+- **AMCT ACL 9.2.0** is installed into the CANN Toolkit for ATC inline calibration (`--compression_optimize_conf` `calibration` block; requires an NPU host). See [ATC compression options](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920beta1/devaids/atctool/docs/zh/user_guides/atc_tools/CLI_options/--compression_optimize_conf.md).
+- **AMCT ONNX 0.24.1** is installed in an isolated Python 3.12 environment at `/opt/amct` with ONNX 1.18.0, ONNX Runtime 1.20.0, and custom operators ([amct-requirements.txt](amct-requirements.txt)). See [AMCT ONNX compatibility](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/910/devaids/amct/atlasamct_16_0014.html).
+
+Run CPU calibration and compile an INT8 OM model (use ONNX IR version ≤ 10 for ONNX Runtime 1.20; see [ORT compatibility](https://onnxruntime.ai/docs/reference/compatibility.html)):
 
 ```bash
 mkdir -p output
@@ -47,63 +84,43 @@ atc --framework=5 --model=output/model-int8_deploy_model.onnx \
   --output=output/model-int8 --soc_version=Ascend910B2 --input_shape="$INPUT_SHAPE"
 ```
 
-AMCT ACL supports ATC inline calibration through the `calibration` block in `--compression_optimize_conf`. Use a compatible NPU host and expose the device to the container for that path. The required container smoke test checks the installed ACL library, runs AMCT ONNX calibration on the CPU and compiles the deploy model into an INT8 OM for `Ascend910B2`. [ATC compression options](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920beta1/devaids/atctool/docs/zh/user_guides/atc_tools/CLI_options/--compression_optimize_conf.md)
+*(Place representative preprocessed NCHW float32 batches in `calibration/images/` and adjust `INPUT_SHAPE` and `--batch_num` to match your model. Run `amct_onnx calibration --help` for all options.)*
 
-### ONNX tools and MindStudio Probe
+### ONNX Tools & MindStudio Probe (`/opt/onnx`)
 
-The build uses `uv` to create a separate Python 3.12 environment at `/opt/onnx` with `onnx`, `onnxruntime`, `onnxsim`, `onnxslim`, `onnxoptimizer`, `onnx-graphsurgeon`, `onnxconverter-common`, `onnxscript`, and `mindstudio-probe>=26.2.0`. The [environment requirements](../_assets/onnx-requirements.txt) resolve independently of the default Python environment's vendor pins. The ARM64 build compiles `onnxoptimizer` from source when a wheel is unavailable.
-
-Use `/opt/onnx/bin/python` for ONNX scripts and `/opt/onnx/bin/msprobe --help` to see the MindStudio Probe commands. Run `source /opt/onnx/bin/activate` in Bash to put both sets of tools on your shell's path. ONNX Runtime uses the CPU execution provider. Use this msProbe environment for offline analysis. In-process precision debugging requires msProbe, PyTorch, and TorchNPU in the same Python environment.
-
-The required smoke test checks dependency consistency, runs `msprobe --help`, imports the eight ONNX packages and verifies an optimized graph with ONNX Runtime's CPU execution provider.
-
-### OM inference and benchmarking
-
-The [AIS Bench requirements](ais-bench-requirements.txt) pin the official `ais-bench` and `aclruntime` 0.0.2 wheels by SHA256. The `aclruntime` wheel targets Linux ARM64 and CPython 3.12. Both packages use the vendor Python with its existing dependency constraints. The required smoke test runs `python3 -m ais_bench --help` to check that the CLI loads the native ACL runtime. [Ascend AIS Bench inference guide](https://gitee.com/ascend/tools/blob/master/ais-bench_workload/tool/ais_bench/README.md)
-
-Inside an [NPU-enabled container](#running-with-an-npu), benchmark an OM model with `python3 -m ais_bench --model /work/model.om --device 0`.
-
-## Running with an NPU
-
-Use an ARM64 host with a compatible Ascend 910B driver and Ascend Docker Runtime. Follow the [vendor compatibility information](https://www.hiascend.com/developer/download/compatibility) for host driver and CANN pairing. For example, with the `ascend` runtime registered:
+An isolated Python 3.12 environment at `/opt/onnx` ([onnx-requirements.txt](../_assets/onnx-requirements.txt)) provides `onnx`, `onnxruntime` (CPU), `onnxsim`, `onnxslim`, `onnxoptimizer`, `onnx-graphsurgeon`, `onnxconverter-common`, `onnxscript`, and `mindstudio-probe>=26.2.0`:
 
 ```bash
-IMAGE=ghcr.io/dkuav/luciole-ascend:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
-docker run --rm -it --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE"
-docker run --rm -i --runtime=ascend -e ASCEND_VISIBLE_DEVICES=0 -e SSH_MODE=disabled "$IMAGE" bash -s < src/_tests/npu-ascend.sh
+/opt/onnx/bin/python -c "import onnx; print(onnx.__version__)"
+/opt/onnx/bin/msprobe --help
+# Or activate in Bash:
+source /opt/onnx/bin/activate
 ```
 
-The default user is `root`, HOME is `/root`, the work directory is `/work`, and the default command is Bash. The login shell is zsh. The default SSH mode is `key-only`. Add a public key to `/root/.ssh/authorized_keys` before logging in. Set `SSH_MODE=disabled` when SSH is unnecessary. Explicit password mode requires a nonempty runtime-mounted file referenced by `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. Publish port 22 only on a trusted interface.
+> **Note:** `/opt/onnx` provides MindStudio Probe for **offline** analysis. In-process precision debugging requires `msprobe`, PyTorch, and TorchNPU in the same Python environment.
 
-The Compose example selects `linux/arm64` and `runtime: ascend`, defaults `ASCEND_VISIBLE_DEVICES` to `0,1,2,3,4,5,6,7` when unset or empty, and allocates 8 GiB of shared memory. Override the list for hosts with fewer NPUs or to expose a subset (for example, `0` or `0,1`). The host Ascend runtime supplies the selected NPU devices and driver mounts. It mounts `src/luciole-ascend/mount/` at `/work`, runs `sleep infinity`, and restarts unless stopped. It also maps `host.docker.internal` to the host gateway and enables debugging with `SYS_PTRACE` and `seccomp:unconfined`.
+### OM Inference & Benchmarking (AIS Bench)
 
-It maps port `8101:22` and mounts `src/luciole-ascend/secret/` at `/root/.ssh`. To enable SSH login, set root ownership and modes `0700` and `0600` on the directory and its `authorized_keys`. Copy the client's public key into `authorized_keys` and keep the private key on the client. Run these commands from the repository root on a Linux host.
+The vendor Python 3.12 environment includes SHA-256-pinned `ais-bench` and `aclruntime` 0.0.2 wheels ([ais-bench-requirements.txt](ais-bench-requirements.txt); see the [AIS Bench guide](https://gitee.com/ascend/tools/blob/master/ais-bench_workload/tool/ais_bench/README.md)). Inside an [NPU-enabled container](#running-with-an-npu):
 
 ```bash
-docker info --format '{{json .Runtimes}}'  # Confirm that ascend is registered.
-sudo install -d -m 0700 src/luciole-ascend/secret
-sudo install -m 0600 ~/.ssh/id_ed25519.pub src/luciole-ascend/secret/authorized_keys
-# Optional: export ASCEND_VISIBLE_DEVICES=0,1 to override the eight-NPU default.
-docker compose -f src/luciole-ascend/docker-compose.yml pull
-docker compose -f src/luciole-ascend/docker-compose.yml up -d
-docker compose -f src/luciole-ascend/docker-compose.yml exec app npu-smi info
-docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
+python3 -m ais_bench --model /work/model.om --device 0
 ```
 
-The host directory survives image updates and container replacement. Update the mounted `authorized_keys` on the host. Server identity keys live under `/etc/ssh/ssh_host_*`, outside this mount, so preserving the server fingerprint requires separate persistence. Hardware device mounts and runtime registration are host responsibilities.
+## Build & Test Locally
 
-The entrypoint allows only the SSH login account selected by `DEFAULT_USER`. For `DEFAULT_USER=root`, key-only login uses `/root/.ssh/authorized_keys`. Root password access requires a nonempty mounted `SSH_PASSWORD_FILE`. Root SSH grants full container privileges. The Dockerfile's `USER` determines which user runs the container command.
+Follow the [root build guide](../../README.md#local-build-and-smoke-tests) on a native ARM64 host:
 
-Dockerfiles pass `--timezone` and `--upgrade` explicitly to the shared system installer. The manifest omits UID/GID and supplementary groups for the vendor root account. The smoke test restores the installed vendor environment in Bash and starts the real Ascend entrypoint. It verifies that SSH rejects an unconfigured key, then adds the key and checks CANN in a successful root SSH session.
+```bash
+python -m image_kit plan --target luciole-ascend/2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12 --output build-plan.json
+revision=$(git rev-parse HEAD)
+python -m image_kit bake --plan build-plan.json --owner dkuav \
+  --revision "$revision" --platform linux/arm64 --mode load --output docker-bake.load.json
+docker buildx bake -f docker-bake.load.json
+python -m image_kit test --plan build-plan.json --owner dkuav \
+  --revision "$revision" --platform linux/arm64
+```
 
-Shared scripts and assets come from the commit-pinned `vendor/image-kit` submodule; Luciole extensions remain in `src/_scripts/` and `src/_assets/`. Manifests declare every copied input. Initialize the component with `git submodule update --init --recursive` before building.
-
-The shared entrypoint is installed as `/usr/local/bin/docker-entrypoint`. In `key-only` mode, it logs a message if `authorized_keys` is missing or empty and continues startup. Add a public key with `docker exec` when using the image's own `.ssh` directory, or update the mounted file on the host. Use modes `0700` for `.ssh` and `0600` for `authorized_keys`.
-
-image-kit installs `gosu` and `sudo`; local `luciole-dev-tools.sh` adds `landscape-common`. CUDA dev/runtime inherit these tools from the base.
-
-`SYSTEM_UPGRADE` remains `false`. Ascend preserves vendor Python/CANN constraints and does not run the CUDA psutil or vision-extension installation.
-
-The manifest explicitly declares the shared smoke helper with `variants[].tests[].library`; the pinned image-kit package runs the build and smoke contract.
-
-Publication uses YAML `name` independently of the directory and explicit variant channels. Verified build tags are `<variant>-<sha12>-<run-id>-<attempt>`; formal `<variant>-vMAJOR.MINOR.PATCH` tags promote an existing successful main publication receipt. All required native workers must pass before public tags advance. Historical tags remain available.
+- `docker-compose.yml` is run-only (no `build` section). Direct `docker build` uses the repository root as context and pulls the tagged upstream base.
+- The required CPU smoke test checks all three Python environments, AMCT ACL & ONNX calibration + `Ascend910B2` INT8 OM compilation, ONNX tools + `msprobe`, `ais_bench`, and real entrypoint root SSH login (rejecting unauthorized keys, then verifying CANN over SSH).
+- See [Build Architecture](../../docs/build-architecture.md) and [Manifest Reference](../../docs/manifest-reference.md) for CI and tagging details.

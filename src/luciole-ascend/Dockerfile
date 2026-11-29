@@ -3,7 +3,7 @@
 ARG BASE_IMAGE=ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12
 FROM ${BASE_IMAGE} AS ascend-dev
 
-ARG DEFAULT_USER=root
+ARG SSH_USER=root
 ARG DEFAULT_UID=1000
 ARG DEFAULT_GID=1000
 ARG DEFAULT_GROUPS=""
@@ -42,17 +42,17 @@ RUN /tmp/image-scripts/cmake.sh --version "${CMAKE_VERSION}" --sha256 "${CMAKE_S
 
 COPY --chmod=0755 vendor/image-kit/scripts/system/user.sh /tmp/image-scripts/user.sh
 RUN /tmp/image-scripts/user.sh \
-      --username "${DEFAULT_USER}" --uid "${DEFAULT_UID}" --gid "${DEFAULT_GID}" \
+      --username "${SSH_USER}" --uid "${DEFAULT_UID}" --gid "${DEFAULT_GID}" \
       --groups "${DEFAULT_GROUPS}"
 
 COPY --chmod=0755 vendor/image-kit/scripts/system/ssh.sh /tmp/image-scripts/ssh.sh
-RUN /tmp/image-scripts/ssh.sh --default-user "${DEFAULT_USER}" --mode "${SSH_MODE}"
+RUN /tmp/image-scripts/ssh.sh --user "${SSH_USER}" --mode "${SSH_MODE}"
 
 COPY --chmod=0755 vendor/image-kit/scripts/system/workspace.sh /tmp/image-scripts/workspace.sh
-RUN /tmp/image-scripts/workspace.sh --path "${WORKSPACE_DIR}" --owner "${DEFAULT_USER}"
+RUN /tmp/image-scripts/workspace.sh --path "${WORKSPACE_DIR}" --owner "${SSH_USER}"
 
 COPY --chmod=0755 vendor/image-kit/scripts/dev/devshell.sh /tmp/image-scripts/devshell.sh
-USER ${DEFAULT_USER}
+USER ${SSH_USER}
 RUN /tmp/image-scripts/devshell.sh --enabled "${DEVSHELL}"
 USER root
 
@@ -138,7 +138,7 @@ COPY --chmod=0755 vendor/image-kit/assets/docker-entrypoint.sh /usr/local/bin/do
 COPY --chmod=0755 vendor/image-kit/assets/ascend-entrypoint.sh /usr/local/bin/ascend-entrypoint
 
 ENV EDITOR=vim \
-    DEFAULT_USER=${DEFAULT_USER} \
+    SSH_USER=${SSH_USER} \
     HOME=/root \
     LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
@@ -149,7 +149,7 @@ ENV EDITOR=vim \
     PAGER="less -FRX" \
     WORKSPACE_DIR=${WORKSPACE_DIR}
 
-USER ${DEFAULT_USER}
+USER ${SSH_USER}
 WORKDIR ${WORKSPACE_DIR}
 EXPOSE 22
 ENTRYPOINT ["/usr/local/bin/ascend-entrypoint"]
