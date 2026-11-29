@@ -1,10 +1,10 @@
 # DKUAV Images
 
-Docker images for DKUAV / Luciole, published to `ghcr.io/dkuav/<image>`.
+Container images for the DKUAV / Luciole stack, published to `ghcr.io/dkuav/<image>`.
 
 > 中文文档：[README_zh.md](README_zh.md)
 
-## Images
+## Available Images
 
 ```mermaid
 graph TD
@@ -17,54 +17,87 @@ graph TD
   CANN["Ascend CANN 8.5.0"] --> ATC["ascend-atc"]
 ```
 
-| Image | Contents | Platforms | Smoke policy |
+### CUDA Family (`linux/amd64`, `linux/arm64`)
+
+| Image | Best For | Key Additions | Smoke Policy |
 | --- | --- | --- | --- |
-| [luciole-cuda-base](src/luciole-cuda-base/README.md) | PyTorch/CUDA, system and GUI tools, Python packages, CMake, micromamba, networking libraries, user and SSH setup | amd64 + arm64 | Advisory |
-| [luciole-cuda-dev](src/luciole-cuda-dev/README.md) | Base + ROS 2 Jazzy, LLVM 21, developer shell, cached pre-commit hooks | amd64 + arm64 | Required |
-| [luciole-cuda-runtime](src/luciole-cuda-runtime/README.md) | Base + ROS 2 Jazzy; inherits system development tools and CMake | amd64 + arm64 | Required |
-| [luciole-ascend](src/luciole-ascend/README.md) | Ascend 910B TorchNPU, CANN, ARM64 development tools, micromamba, AMCT, ONNX tools, MindStudio Probe and AIS Bench | arm64 | Required |
-| [ascend-peft](src/ascend-peft/README.md) | Ascend base + PEFT dependencies, Graphviz/torchview model visualization, pycocotools and TensorBoard | arm64 | Required |
-| [ascend-torch-infer-server](src/ascend-torch-infer-server/README.md) | Ascend PEFT + Flask, CORS support and the MinIO Python SDK | arm64 | Required |
-| [ascend-atc](src/ascend-atc/README.md) | CANN 8.5.0 ATC for Ascend910B2 and Ascend310B4, AMCT ONNX CPU INT8 calibration, AMCT ACL inline calibration, ONNX tools, MindStudio Probe, AIS Bench and developer tools | arm64 | Required |
+| [luciole-cuda-base](src/luciole-cuda-base/README.md) | Custom CUDA derivatives | PyTorch 26.06 / CUDA, CMake, micromamba, Python dev/vision packages, networking libs, WSLg, SSH | Advisory |
+| [luciole-cuda-dev](src/luciole-cuda-dev/README.md) | Interactive development | Base + ROS 2 Jazzy, LLVM 21, zsh/Neovim dev shell, pre-cached pre-commit hooks | Required |
+| [luciole-cuda-runtime](src/luciole-cuda-runtime/README.md) | Deployment / CI runners | Base + ROS 2 Jazzy (inherits base build tools; omits dev shell and LLVM) | Required |
 
-The CUDA base and Ascend images keep upstream package sources. CUDA dev/runtime switch persisted apt and pip sources to Aliyun after all package installation. The runtime image inherits the base toolset; it is not a minimal CUDA runtime image. `luciole-ascend` uses a tagged external base without a pinned digest; run its separate NPU check on a compatible host. `ascend-atc` pins the CANN 8.5.0 base digest and uses the vendor entrypoint for its tool commands.
+> **Notes:** `luciole-cuda-runtime` inherits the base toolchain and is not a minimal CUDA runtime image. `luciole-cuda-dev` and `luciole-cuda-runtime` switch persisted `apt` and `pip` mirrors to Aliyun after installation; `luciole-cuda-base` keeps upstream sources.
 
-The CUDA base and `luciole-ascend` use the same Python development requirements for tools such as uv, ty and Ruff, plus setuptools, setuptools-scm, Hatchling, hatch-vcs, editables, uv_build, wheel and packaging for Python builds and editable installs. Their pip installers retain CUDA-specific vision packages and Ascend vendor constraints separately.
+### Ascend Family (`linux/arm64`)
 
-## Use an image
+| Image | Best For | Key Additions | Smoke Policy |
+| --- | --- | --- | --- |
+| [luciole-ascend](src/luciole-ascend/README.md) | Ascend 910B development & deployment | TorchNPU 2.10.0.post7, CANN 9.2.0, dev shell, micromamba, AMCT, ONNX tools, MindStudio Probe, AIS Bench | Required |
+| [ascend-peft](src/ascend-peft/README.md) | Fine-tuning & model visualization | `luciole-ascend` + PEFT, Transformers, Triton Ascend, Flash Linear Attention, Graphviz/torchview, pycocotools, TensorBoard | Required |
+| [ascend-torch-infer-server](src/ascend-torch-infer-server/README.md) | Inference API services | `ascend-peft` + Flask, Flask-CORS, MinIO Python SDK | Required |
+| [ascend-atc](src/ascend-atc/README.md) | Model conversion & INT8 quantization | CANN 8.5.0 ATC (`Ascend910B2` / `Ascend310B4`), AMCT ONNX & ACL, ONNX tools, MindStudio Probe, AIS Bench, dev tools | Required |
+
+> **Notes:** All Ascend images keep upstream package sources. `luciole-ascend` follows a tagged upstream base without a pinned digest; `ascend-atc` pins its CANN 8.5.0 base by digest. Run hardware verification (`src/_tests/npu-ascend.sh`) separately on an NPU host.
+
+## Quick Start
+
+Pull and start an interactive CUDA development container:
 
 ```bash
 docker pull ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 ```
 
-CUDA base and Ascend images default to root. CUDA dev/runtime default to `luciole` (UID/GID 1000). Ascend images use `/root` as HOME so the vendor CANN environment can be read. The shared entrypoint starts sshd according to `SSH_MODE` and executes the command as the Dockerfile's `USER`. CUDA defaults to password mode. Ascend defaults to key-only SSH, which starts even if `/root/.ssh/authorized_keys` is missing or empty. Add a public key to that file before logging in. Explicit root password SSH requires a runtime-mounted password file. Set `SSH_MODE=disabled` to skip sshd. CUDA dev/runtime prohibit root SSH by default. `APP_USER` is descriptive CUDA metadata. See the image guides for SSH and Compose examples.
+### Default Users & SSH Behavior
 
-## Local build and smoke tests
+All images use a shared entrypoint that starts `sshd` according to `SSH_MODE` before executing the container command as the Dockerfile `USER`.
 
-From the repository root, initialize the pinned `image-kit` submodule before syncing development dependencies. You can then install the Git hook and check every file.
+| Image Family | Default User | Home / Workdir | Default `SSH_MODE` | Notes |
+| --- | --- | --- | --- | --- |
+| `luciole-cuda-base` | `root` | Upstream default | `password` (`luciole` locked) | Mount `SSH_PASSWORD_FILE` for password login, or set `SSH_MODE=key-only` / `disabled`. |
+| `luciole-cuda-dev` / `runtime` | `luciole` (1000:1000) | `/home/luciole` | `password` (`luciole` locked) | Root SSH disabled by default (`DEFAULT_USER=luciole`). `APP_USER` is descriptive metadata only. |
+| Ascend images | `root` | `/root`, `/work` | `key-only` | Starts even without `authorized_keys`; add a public key before connecting. Root password SSH requires `SSH_PASSWORD_FILE`. |
 
-```bash
-git submodule update --init --recursive
-uv sync --locked --extra dev
-uv run --no-sync pre-commit install
-uv run --no-sync pre-commit run --all-files
-```
+Set `-e SSH_MODE=disabled` when you do not need SSH. See each image's README for ready-to-use `docker run` and `docker compose` examples.
 
-The hooks run basic file checks, Ruff fixes and formatting, and a full-project ty check. Ruff and ty use the locked project development environment; the first run of the basic hooks requires network access. Consumer hooks skip `vendor/`; install and run image-kit's hooks separately in the component repository.
+## Local Build and Smoke Tests
 
-Build tooling comes from the pinned `vendor/image-kit` package. This repository uses schema v2 and explicit variants, preserving image names, native platforms and publication tags. Local `tools/` contains Luciole policy checks and compatibility imports. Documents in `docs/` are English; root and image READMEs are maintained in English and Chinese.
+### Prerequisites
 
-Install uv and Python 3.11+ tooling and use a Docker daemon capable of Linux containers with Buildx. The following examples use Bash; on PowerShell activate the virtual environment with `.venv\Scripts\Activate.ps1` and obtain the revision with `$revision = git rev-parse HEAD`.
+- Git, Docker Engine with Buildx, Python 3.11+, and [uv](https://docs.astral.sh/uv/)
+- Native host architecture (`linux/amd64` or `linux/arm64`; QEMU cross-builds are not used)
+
+### 1. Initialize Submodule & Tooling
+
+This repository uses the commit-pinned `vendor/image-kit` submodule (schema v2) for build planning, Bake rendering, and smoke tests, while `tools/` enforces Luciole-specific repository policies.
 
 ```bash
 git submodule update --init --recursive
 uv sync --locked --extra dev
 source .venv/bin/activate
+```
+
+*(On PowerShell, activate with `.venv\Scripts\Activate.ps1` and set `$revision = git rev-parse HEAD`.)*
+
+Optional — enable repository pre-commit hooks (basic file checks, Ruff, and ty):
+
+```bash
+uv run --no-sync pre-commit install
+uv run --no-sync pre-commit run --all-files
+```
+
+*(Hooks skip `vendor/`; run `vendor/image-kit` hooks inside the submodule separately.)*
+
+### 2. Validate, Build, and Test an Image
+
+Run these commands from the repository root (substitute `linux/arm64` on ARM64 hosts):
+
+```bash
+# Static validation
 python -m image_kit validate
 python -m tools.check_repository
 python -m image_kit list
 
+# Plan, build (including local parent dependencies), and run smoke tests
 python -m image_kit plan --target luciole-cuda-dev/pytorch26.06-py3 --output build-plan.json
 revision=$(git rev-parse HEAD)
 python -m image_kit bake --plan build-plan.json --owner dkuav \
@@ -75,9 +108,13 @@ python -m image_kit test --plan build-plan.json --owner dkuav \
   --revision "$revision" --platform linux/amd64
 ```
 
-Use `linux/arm64` on an ARM64 host. Selecting dev builds and tests the current checkout's base too, without selecting base for publication. Use `plan --all` to select every image or `plan --base <git-sha> --head <git-sha>` for change detection. Run the commands from the repository root.
+- Selecting a child image automatically builds and tests its local parent(s) without marking them for publication.
+- Use `plan --all` to select every image, or `plan --base <git-sha> --head <git-sha>` for change-based selection.
+- Generated `build-plan.json` and `docker-bake.*.json` files are ignored by Git.
 
-Existing CUDA compatibility entry points remain available:
+### Direct Docker / Compose Builds (CUDA Only)
+
+You can still build CUDA images directly, which pulls the **published** base image by default:
 
 ```bash
 cd src/luciole-cuda-dev
@@ -86,54 +123,63 @@ docker compose build
 docker build -f src/luciole-cuda-dev/Dockerfile -t luciole-cuda-dev .
 ```
 
-Direct Docker/Compose builds of a final image use the published base by default. Use the manifest/Bake route above when validating the current checkout's complete dependency graph. Ascend Compose only runs published images; see its [runtime setup](src/luciole-ascend/README.md#running-with-an-npu). Generated plans and Bake files are ignored by Git.
+Use the manifest/Bake workflow above whenever you need to test unpushed changes in a parent image. Ascend Compose files are run-only; see [Running with an NPU](src/luciole-ascend/README.md#running-with-an-npu).
 
-## Build configuration and CI
+## CI, Tagging, and Releases
 
-Each image directory has an `image.yml`. YAML declares configuration, dependencies and smoke policy; Dockerfiles define execution order; shared scripts implement installation. Python validates the contracts and emits a versioned plan and native-platform Bake graph.
+Each image directory contains an `image.yml` manifest declaring its base, platforms, build arguments, copied inputs, and smoke tests.
 
 ```mermaid
 graph LR
-  P["Validate + plan"] --> A["amd64 CUDA: build + smoke"]
-  P --> B["arm64 CUDA: build + smoke"]
-  A --> X["Publish digests"]
-  B --> Y["Publish digests"]
-  P --> C["arm64 Ascend: build + smoke"]
+  P["Validate + Plan"] --> A["amd64 CUDA: Build + Smoke"]
+  P --> B["arm64 CUDA: Build + Smoke"]
+  P --> C["arm64 Ascend: Build + Smoke"]
+  A --> X["Publish Digests"]
+  B --> Y["Publish Digests"]
   C --> Y
-  X --> M["Check complete platform set + merge tags"]
+  X --> M["Verify All Platforms + Merge Tags"]
   Y --> M
 ```
 
-- PRs build affected images and dependencies on native amd64/arm64 runners, without registry login, pushes or cache writes. Documentation-only PRs run static validation and skip builds.
-- Each native worker frees unused hosted-runner SDKs and preloaded Docker images before creating Buildx, limits BuildKit to one concurrent build step, and reports disk usage even on failure. The NVIDIA base, build cache and locally loaded smoke-test images all need disk space.
-- Main publishes affected targets. Manual dispatch selects all targets, a YAML image name or an exact name/variant. A separate manual release promotes a verified main run without rebuilding.
-- Tags use `<variant>`, `<variant>-<sha12>-<run-id>-<attempt>` and optional `<variant>-vMAJOR.MINOR.PATCH`. Only main advances variant channels; build/version tags cannot be overwritten. Old global aliases are no longer updated.
-- base assertion failures are reported; dev/runtime assertion failures block publication. Build, Docker execution and missing-script errors always fail. Final tags advance only after every native worker succeeds and all expected digests exist.
-- Shared inputs trigger their consumers and downstream dependents. Smoke inputs also trigger validation. README/Compose changes do not rebuild images; tooling/schema/workflow changes rebuild all images.
+### Tag Conventions
 
-See [build architecture](docs/build-architecture.md), [manifest reference](docs/manifest-reference.md), and [the workflow](.github/workflows/publish-images.yml). Tag-following upstream bases can change between builds; pin an image digest when a fixed artifact is required.
+| Channel / Purpose | Format | Policy |
+| --- | --- | --- |
+| Variant channel | `<variant>` | Advances only after a verified `main` publication. |
+| Immutable build | `<variant>-<sha12>-<run-id>-<attempt>` | Never overwritten with different content. |
+| Formal release | `<variant>-vMAJOR.MINOR.PATCH` | Promoted from a verified `main` receipt without rebuilding. |
 
-## Add or change an image
+Legacy global aliases (`latest`, `main`, bare SHA) are no longer updated; historical tags remain available. Pin a digest when you need an immutable artifact, as tag-following upstream bases can change between builds.
 
-1. Add a lowercase, hyphenated image directory, Dockerfile, `image.yml`, Compose configuration and bilingual READMEs.
-2. Declare its base, platforms, build arguments, each copied shared file and smoke contract in the manifest. No workflow matrix edit is needed.
-3. Keep independent scripts in adjacent `COPY + RUN` pairs. Add the smoke script under `src/_tests` and declare the shared helper as an input.
-4. Run `python -m image_kit validate`, `python -m tools.check_repository`, `python -m pytest`, `python -m pytest --basetemp=.pytest-temp/image-kit vendor/image-kit/tests`, and native builds/tests for affected platforms. Run the pytest commands from the repository root. They keep temporary files under `.pytest-temp/`.
+### Pipeline Rules
 
-Current OpenCV replacement is disabled. The CUDA base smoke test requires CMake to resolve an apt-owned OpenCV configuration, then compiles and runs a C++ probe to check matching CMake, header and runtime versions. It does not pin a historical Ubuntu OpenCV version. Historical [OpenCV analysis](docs/opencv-status.md) and [linker diagnostics](docs/ld-cache-notes.md) retain their original evidence; they do not certify current image behavior.
+- **Pull Requests:** Build and smoke-test affected images and their dependencies on native amd64/arm64 runners without registry login, pushes, or cache writes. Documentation-only PRs run static validation and skip builds.
+- **Change Detection:** Shared scripts, assets, and smoke inputs trigger all affected consumers and downstream images. README/Compose edits skip builds; tooling, schema, workflow, `.gitmodules`, or `vendor/image-kit` pin updates rebuild all images.
+- **Smoke Gates:** `luciole-cuda-base` assertion failures are advisory (reported only); all other images are required and block publication. Build, Docker, and missing-script errors always fail.
+- **Verification Before Merge:** After exporting digests, CI pulls the immutable published images and re-runs native smoke tests (`test --metadata`) before merging multi-arch tags.
 
-## Shared component
+## Adding or Modifying an Image
 
-Initialize `vendor/image-kit` before validation or builds:
+1. Create a lowercase, hyphenated directory under `src/<image>/` with a `Dockerfile`, `image.yml`, optional `docker-compose.yml`, and cross-linked `README.md` / `README_zh.md`.
+2. Declare the base, platforms, build arguments, every copied input file, and smoke tests in `image.yml` (no CI workflow edits needed).
+3. Keep independent shared scripts in adjacent `COPY + RUN` pairs; place smoke scripts under `src/_tests/` and declare `_lib.sh` as both `library` and `inputs`.
+4. Verify locally from the repository root:
 
 ```bash
-git submodule update --init --recursive
+python -m image_kit validate
+python -m tools.check_repository
+python -m pytest
+python -m pytest --basetemp=.pytest-temp/image-kit vendor/image-kit/tests
 ```
 
-Fresh clones can use `git clone --recurse-submodules`. Keep the component pinned to a reviewed commit; CI initializes that commit and never follows a moving branch. Shared scripts, entrypoints, pre-commit configuration and Python development requirements come from the component. Luciole adds `landscape-common` locally; `gosu` and `sudo` are shared. CUDA combines the common requirements with `src/_assets/luciole-cuda-requirements.txt`, retaining `numpy<2.0.0` and vision packages. Ruff supplies Python linting and formatting; black is no longer explicitly installed or required.
+Then run native builds and smoke tests for affected platforms. Commit and publish any `vendor/image-kit` changes before updating the submodule pin here.
 
-This repository uses image-kit's unified v2 schema and build engine, retaining dual-platform CUDA builds, smoke gates and existing publication tags. `tools/images` provides compatibility imports and Luciole policies. See the [migration and consumer compatibility notes](docs/image-kit-migration.md). Component pin and `.gitmodules` changes rebuild all images. Commit and publish component changes before updating the consumer pin.
+## Documentation
 
-Publication uses YAML `name` independently of the directory and explicit variant channels. Verified build tags are `<variant>-<sha12>-<run-id>-<attempt>`; formal `<variant>-vMAJOR.MINOR.PATCH` tags promote an existing successful main publication receipt. All required native workers must pass before public tags advance. Historical tags remain available.
+Documents under `docs/` are maintained in English; root and image READMEs are bilingual.
 
-CI assigns one worker to each independent dependency component and native platform. Each worker retains internal parents, passes the generated `--component`, and uses `worker_id` in artifact names. Final merge checks the complete original plan across all workers. After digest export, `test --metadata` pulls the immutable published images and repeats smoke tests, so a second Bake solve cannot publish untested content through public tags. This may download additional image layers. Collection then resolves the published native manifest and compares its config digest with the loaded smoke-test image; it does not require optional Buildx config-digest metadata.
+- [Build Architecture](docs/build-architecture.md) — Native worker graph, caching, smoke verification, and digest publication pipeline.
+- [Manifest Reference](docs/manifest-reference.md) — Schema v2 conventions, Luciole policy checks, and common CLI workflows.
+- [Image-Kit v2 Migration](docs/image-kit-migration.md) — Summary of the transition to unified `image-kit` 0.2.
+- [OpenCV Status (Historical)](docs/opencv-status.md) & [Linker Diagnostics (Historical)](docs/ld-cache-notes.md) — Past diagnostic evidence from earlier NVIDIA base images (`opencv.sh` is currently disabled; CUDA base smoke verifies an apt-owned CMake OpenCV with matching compile/runtime versions).
+- [Publish Workflow](.github/workflows/publish-images.yml) — GitHub Actions CI/CD definition.
