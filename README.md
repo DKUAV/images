@@ -38,13 +38,14 @@ docker pull ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 ```
 
-CUDA base and Ascend images default to root; CUDA dev/runtime default to `luciole` (UID/GID 1000). Ascend images use `/root` as HOME so the vendor CANN environment can be read. The shared entrypoint in the CUDA and Ascend TorchNPU families starts sshd according to `SSH_MODE` and executes the command as the Dockerfile's `USER`. CUDA defaults to password mode; the Ascend TorchNPU family defaults to key-only SSH and requires a nonempty `/root/.ssh/authorized_keys`. Explicit root password SSH requires a runtime-mounted password file. Key-only mode requires a nonempty authorized-keys file, and `SSH_MODE=disabled` starts no SSH server. CUDA dev/runtime prohibit root SSH by default. `APP_USER` is CUDA metadata, not an identity switch. See the image guides for SSH and Compose examples.
+CUDA base and Ascend images default to root. CUDA dev/runtime default to `luciole` (UID/GID 1000). Ascend images use `/root` as HOME so the vendor CANN environment can be read. The shared entrypoint starts sshd according to `SSH_MODE` and executes the command as the Dockerfile's `USER`. CUDA defaults to password mode. Ascend defaults to key-only SSH, which starts even if `/root/.ssh/authorized_keys` is missing or empty. Add a public key to that file before logging in. Explicit root password SSH requires a runtime-mounted password file. Set `SSH_MODE=disabled` to skip sshd. CUDA dev/runtime prohibit root SSH by default. `APP_USER` is descriptive CUDA metadata. See the image guides for SSH and Compose examples.
 
 ## Local build and smoke tests
 
-After syncing development dependencies, install the Git hook in this repository and optionally check every file:
+From the repository root, initialize the pinned `image-kit` submodule before syncing development dependencies. You can then install the Git hook and check every file.
 
 ```bash
+git submodule update --init --recursive
 uv sync --locked --extra dev
 uv run --no-sync pre-commit install
 uv run --no-sync pre-commit run --all-files

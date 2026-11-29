@@ -3,7 +3,7 @@
 # Sourced after _lib.sh by tools.images test.
 set -uo pipefail
 
-# The Bash test override avoids starting key-only SSH without a mounted public key.
+# The Bash test override lets the smoke test exercise the SSH modes independently.
 # Source the installed login environment; test the real vendor wrapper below.
 # shellcheck disable=SC1091
 source /etc/profile.d/ascend-dev.sh
@@ -18,7 +18,6 @@ assert_cmd "writable workspace" test -w /work
 assert_cmd "CANN headers" test -r "${ASCEND_HOME_PATH}/include/acl/acl.h"
 assert_cmd "CANN operators" test -d "${ASCEND_OPP_PATH}"
 assert_cmd "Bisheng compiler" command -v bisheng
-assert_cmd_contains "SSH login account" "AllowUsers root" grep '^AllowUsers ' /etc/ssh/sshd_config.d/99-dev-image.conf
 
 header "Development tools"
 for tool in cmake ninja git clangd gdb rg fd bat gosu landscape-sysinfo uv ty zsh nvim eza starship; do
@@ -52,20 +51,35 @@ assert Path(sysconfig.get_path("include"), "Python.h").is_file()
 assert_cmd "zsh recovers vendor environment" env -i HOME="${HOME}" PATH=/usr/bin:/bin zsh -ec 'test -r "${ASCEND_HOME_PATH}/include/acl/acl.h"; command -v bisheng; test "$(python3 -c "import sys; print(sys.version_info.minor)")" = 12'
 assert_cmd "bash login recovers vendor Python" bash -lc 'test "$(python3 -c "import sys; print(sys.version_info.minor)")" = 12'
 
+ascend_key_only_ssh_smoke() (
+    local key_dir startup denied ssh_config
+    key_dir=$(mktemp -d) || exit 1
+    trap 'pkill -x sshd || true; : > /root/.ssh/authorized_keys; rm -rf -- "$key_dir"' EXIT
+    ssh-keygen -q -t ed25519 -N '' -f "${key_dir}/id_ed25519" || exit 1
+    startup=$(/usr/local/bin/ascend-entrypoint echo command-executed) || exit 1
+    [[ "${startup}" == *command-executed* ]] || exit 1
+    pgrep -x sshd >/dev/null || exit 1
+    ssh_config=$(/usr/sbin/sshd -T) || exit 1
+    test "$(grep '^allowusers ' <<<"${ssh_config}")" = 'allowusers root' || exit 1
+    grep -Fxq 'passwordauthentication no' <<<"${ssh_config}" || exit 1
+
+    local -a ssh_command=(ssh -n -F /dev/null -o BatchMode=yes -o ConnectTimeout=5 -o IdentitiesOnly=yes
+        -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=${key_dir}/known_hosts"
+        -i "${key_dir}/id_ed25519" root@127.0.0.1)
+    if denied=$(LC_ALL=C "${ssh_command[@]}" true 2>&1) || [[ "${denied}" != *'Permission denied (publickey)'* ]]; then
+        printf 'Expected SSH to reject the unconfigured key: %s\n' "${denied}" >&2
+        exit 1
+    fi
+    cat "${key_dir}/id_ed25519.pub" >/root/.ssh/authorized_keys || exit 1
+    "${ssh_command[@]}" 'test -r "${ASCEND_HOME_PATH}/include/acl/acl.h" && command -v bisheng'
+)
+
 header "Entrypoint and SSH modes"
 assert_cmd "shared entrypoint executable" test -x /usr/local/bin/docker-entrypoint
 assert_cmd "Ascend entrypoint executable" test -x /usr/local/bin/ascend-entrypoint
 assert_cmd "disabled mode accepts command" env SSH_MODE=disabled /usr/local/bin/ascend-entrypoint true
-assert_cmd_contains "key-only requires key" "requires a non-empty" bash -c 'SSH_MODE=key-only /usr/local/bin/ascend-entrypoint true 2>&1 || true'
-key_directory=$(mktemp -d)
-ssh-keygen -q -t ed25519 -N '' -f "${key_directory}/id_ed25519"
-cat "${key_directory}/id_ed25519.pub" >/root/.ssh/authorized_keys
-assert_cmd "default key-only mode starts sshd with key" /usr/local/bin/ascend-entrypoint true
-assert_cmd "key-only sshd running" pgrep -x sshd
-assert_cmd_contains "password authentication disabled" "PasswordAuthentication no" grep '^PasswordAuthentication ' /etc/ssh/sshd_config.d/99-dev-image.conf
-pkill -x sshd || true
-: >/root/.ssh/authorized_keys
-rm -rf "${key_directory}"
+assert_cmd "no SSH keys preconfigured" test ! -s /root/.ssh/authorized_keys
+assert_cmd "key-only SSH rejects an unconfigured key and loads CANN after activation" ascend_key_only_ssh_smoke
 assert_cmd_contains "root password requires secret" "requires SSH_PASSWORD_FILE" bash -c 'SSH_MODE=password /usr/local/bin/ascend-entrypoint true 2>&1 || true'
 password_file=$(mktemp)
 chmod 600 "${password_file}"

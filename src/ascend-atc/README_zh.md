@@ -51,7 +51,7 @@ docker run --pull=never --rm -it --network=none -e SSH_MODE=disabled \
 
 ## SSH 登录
 
-容器入口先加载 CANN，再以默认的 `key-only` 模式启动 SSH。启动容器前，给 `root` 挂载非空的 `authorized_keys`。目录和文件的所有者都应为 root，权限分别为 `0700` 和 `0600`。以下示例将 SSH 端口映射到宿主机的回环地址。
+容器入口先加载 CANN，再以默认的 `key-only` 模式启动 SSH。`authorized_keys` 缺失或为空时仍会启动。SSH 登录账号由 `DEFAULT_USER` 选定，默认为 root。如需 SSH 登录，可用 `docker exec` 添加公钥，或在宿主机更新挂载的 `authorized_keys`。目录和文件由 root 所有，权限分别为 `0700` 和 `0600`。以下示例将 SSH 端口映射到宿主机的回环地址。
 
 ```bash
 sudo install -d -m 0700 "$PWD/ssh"
@@ -62,7 +62,7 @@ docker run --pull=never --rm -d -p 127.0.0.1:2222:22 \
 ssh -p 2222 root@127.0.0.1
 ```
 
-直接运行本地命令或用 `--network=none` 离线运行时，设置 `SSH_MODE=disabled`。烟测会确认默认启动需要公钥，并实际用公钥登录，再从 SSH 会话验证 CANN。
+设置 `SSH_MODE=disabled` 可跳过 sshd。烟测会在公钥文件为空时执行容器命令，确认 SSH 拒绝未授权的密钥，然后添加公钥并通过 SSH 会话验证 CANN。
 
 ## 编译浮点基线
 

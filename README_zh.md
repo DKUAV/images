@@ -38,13 +38,14 @@ docker pull ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 ```
 
-CUDA base 和昇腾镜像默认以 root 运行；CUDA dev/runtime 默认为 `luciole`（UID/GID 1000）。昇腾镜像使用 `/root` 作为 HOME，以读取厂商 CANN 环境。CUDA 和昇腾 TorchNPU 系列的共享入口脚本根据 `SSH_MODE` 启动 sshd，再以 Dockerfile 的 `USER` 执行命令。CUDA 默认使用 password 模式；昇腾 TorchNPU 系列默认使用 key-only SSH，要求非空的 `/root/.ssh/authorized_keys`。显式启用 root 密码 SSH 时必须在运行时挂载密码文件。公钥模式要求非空公钥文件，`SSH_MODE=disabled` 不启动 SSH 服务。CUDA dev/runtime 默认禁止 root SSH。`APP_USER` 只是 CUDA 描述性元数据。SSH 和 Compose 示例见各镜像文档。
+CUDA base 和昇腾镜像默认以 root 运行。CUDA dev/runtime 默认为 `luciole`（UID/GID 1000）。昇腾镜像使用 `/root` 作为 HOME，以读取厂商 CANN 环境。共享入口脚本根据 `SSH_MODE` 启动 sshd，再以 Dockerfile 的 `USER` 执行命令。CUDA 默认使用密码模式。昇腾默认使用公钥模式，`/root/.ssh/authorized_keys` 缺失或为空时仍会启动。登录前请将公钥添加到该文件。显式启用 root 密码 SSH 时必须在运行时挂载密码文件。设置 `SSH_MODE=disabled` 可跳过 sshd。CUDA dev/runtime 默认禁止 root SSH。`APP_USER` 是 CUDA 描述性元数据。SSH 和 Compose 示例见各镜像文档。
 
 ## 本地构建与烟测
 
-同步开发依赖后，在当前仓库安装 Git 提交检查，并可手动检查全部文件：
+在仓库根目录先初始化固定版本的 `image-kit` 子模块，再同步开发依赖。随后可安装 Git 提交检查并检查全部文件。
 
 ```bash
+git submodule update --init --recursive
 uv sync --locked --extra dev
 uv run --no-sync pre-commit install
 uv run --no-sync pre-commit run --all-files
