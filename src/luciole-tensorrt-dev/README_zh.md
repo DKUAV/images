@@ -42,7 +42,7 @@ cmake --build build-arm64
 readelf -h build-arm64/your-app
 ```
 
-按目标文件系统编译时，加上 `-DCMAKE_SYSROOT=/path/to/board-sysroot`。CPU 推理应用链接 ARM64 ONNX Runtime SDK，部署时携带对应运行库或在板上安装。AscendCL 应用使用 `/usr/local/Ascend/cann/include` 中的头文件，并链接 `/usr/local/Ascend/cann/runtime/lib64/stub/aarch64` 中的 ARM64 `libascendcl.so` 链接桩。如果 CMake 传入了 SDK 库的绝对路径，部署时应去掉编译环境的 RPATH，由板端已安装的 CANN Runtime 提供真正的动态库。Jetson GPU 应用需要对应 JetPack 版本的 sysroot 和 CUDA/TensorRT SDK。 [CANN 交叉编译](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0055.html)
+按目标文件系统编译时，加上 `-DCMAKE_SYSROOT=/path/to/board-sysroot`。CPU 推理应用链接 ARM64 ONNX Runtime SDK，部署时携带对应运行库或在板上安装。AscendCL 应用使用 `/usr/local/Ascend/cann/include` 中的头文件，并链接 `/usr/local/Ascend/cann/devlib/aarch64` 中的 ARM64 `libascendcl.so` 链接桩。如果 CMake 传入了 SDK 库的绝对路径，部署时应去掉编译环境的 RPATH，由板端已安装的 CANN Runtime 提供真正的动态库。Jetson GPU 应用需要对应 JetPack 版本的 sysroot 和 CUDA/TensorRT SDK。 [CANN 交叉编译](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0055.html)
 
 ## 验证
 

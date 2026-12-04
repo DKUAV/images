@@ -42,7 +42,7 @@ cmake --build build-arm64
 readelf -h build-arm64/your-app
 ```
 
-Add `-DCMAKE_SYSROOT=/path/to/board-sysroot` when building against the target filesystem. Link CPU inference against the ARM64 ONNX Runtime SDK and package its ARM64 runtime with the application or install it on the target. For an AscendCL application, add `/usr/local/Ascend/cann/include` to the include path and link the ARM64 stub `libascendcl.so` under `/usr/local/Ascend/cann/runtime/lib64/stub/aarch64`. Tell CMake to omit build RPATHs from deployed binaries if using explicit SDK library paths. The target resolves real AscendCL libraries from its installed CANN Runtime. Jetson GPU applications require the sysroot and CUDA/TensorRT SDK for their JetPack release. [CANN cross-compilation](https://www.hiascend.com/doc_center/source/en/canncommercial/850/softwareinst/instg/instg_0055.html)
+Add `-DCMAKE_SYSROOT=/path/to/board-sysroot` when building against the target filesystem. Link CPU inference against the ARM64 ONNX Runtime SDK and package its ARM64 runtime with the application or install it on the target. For an AscendCL application, add `/usr/local/Ascend/cann/include` to the include path and link the ARM64 stub `libascendcl.so` under `/usr/local/Ascend/cann/devlib/aarch64`. Tell CMake to omit build RPATHs from deployed binaries if using explicit SDK library paths. The target resolves real AscendCL libraries from its installed CANN Runtime. Jetson GPU applications require the sysroot and CUDA/TensorRT SDK for their JetPack release. [CANN cross-compilation](https://www.hiascend.com/doc_center/source/en/canncommercial/850/softwareinst/instg/instg_0055.html)
 
 ## Verify
 

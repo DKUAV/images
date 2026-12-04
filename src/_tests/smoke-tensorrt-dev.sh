@@ -94,7 +94,7 @@ target_link_libraries(ort-arm64 PRIVATE /opt/onnxruntime/aarch64/lib/libonnxrunt
 
 add_executable(acl-arm64 acl.cc)
 target_include_directories(acl-arm64 PRIVATE /usr/local/Ascend/cann/include)
-target_link_libraries(acl-arm64 PRIVATE /usr/local/Ascend/cann/runtime/lib64/stub/aarch64/libascendcl.so)
+target_link_libraries(acl-arm64 PRIVATE /usr/local/Ascend/cann/devlib/aarch64/libascendcl.so)
 CMAKE
 }
 

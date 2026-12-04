@@ -133,7 +133,7 @@ bash /tmp/cann-toolkit.run --quiet --install --install-for-all --install-path=/u
 source /usr/local/Ascend/cann/set_env.sh
 bash /tmp/cann-310b-ops.run --quiet --install --install-for-all --install-path=/usr/local/Ascend
 test -r /usr/local/Ascend/cann/include/acl/acl.h
-test -r /usr/local/Ascend/cann/runtime/lib64/stub/aarch64/libascendcl.so
+test -r /usr/local/Ascend/cann/devlib/aarch64/libascendcl.so
 BASH
 COPY --chmod=0755 src/luciole-tensorrt-dev/atc.sh /usr/local/bin/atc
 
