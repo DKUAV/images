@@ -59,11 +59,12 @@ RUN /tmp/scripts/micromamba.sh --version 2.10.0-0 \
     --sha256-amd64 701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd
 
 # Keep CANN's Python dependencies isolated from the ONNX Runtime environment.
+# uv reserves the sibling toolchains directory for legacy managed Python migration.
 COPY vendor/image-kit/assets/python-dev-requirements.txt /tmp/python-dev-requirements.txt
 COPY src/luciole-tensorrt-dev/requirements.txt /tmp/requirements.txt
 COPY src/luciole-tensorrt-dev/atc-requirements.txt /tmp/atc-requirements.txt
 RUN /usr/bin/python3 -m pip install --no-cache-dir uv==0.10.8 \
-    && export UV_PYTHON_INSTALL_DIR=/opt/python UV_NO_CACHE=1 \
+    && export UV_PYTHON_INSTALL_DIR=/opt/uv/python UV_NO_CACHE=1 \
     && uv python install 3.11 \
     && uv venv --python 3.11 --seed /opt/dev \
     && uv venv --python 3.11 --seed /opt/cann-python \
