@@ -128,7 +128,16 @@ RUN --network=none --mount=type=bind,from=cann-packages,source=/cann-toolkit.run
     --mount=type=bind,from=cann-packages,source=/cann-310b-ops.run,target=/tmp/cann-310b-ops.run <<'BASH'
 #!/bin/bash
 set -eo pipefail
+# Preserve the installer status if reading a diagnostic log fails.
+trap 'status=$?; for log in /var/log/ascend_seclog/*.log; do
+    if [ -f "$log" ]; then printf "\n%s\n" "$log"; tail -n 35 -- "$log" || :; fi
+done; exit "$status"' ERR
+
 export HOME=/root PATH="/opt/cann-python/bin:$PATH"
+cd /root
+umask 022
+chmod 1777 /tmp
+install -d -m 0755 /usr/local/Ascend
 bash /tmp/cann-toolkit.run --quiet --install --install-for-all --install-path=/usr/local/Ascend
 source /usr/local/Ascend/cann/set_env.sh
 bash /tmp/cann-310b-ops.run --quiet --install --install-for-all --install-path=/usr/local/Ascend
