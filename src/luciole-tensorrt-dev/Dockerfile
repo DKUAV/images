@@ -137,7 +137,8 @@ export HOME=/root PATH="/opt/cann-python/bin:$PATH"
 cd /root
 umask 022
 chmod 1777 /tmp
-install -d -m 0755 /usr/local/Ascend
+# Neovim's rsync preserves the dev user's ownership of the extracted directory.
+install -d -o root -g root -m 0755 /usr/local /usr/local/Ascend
 bash /tmp/cann-toolkit.run --quiet --install --install-for-all --install-path=/usr/local/Ascend
 source /usr/local/Ascend/cann/set_env.sh
 bash /tmp/cann-310b-ops.run --quiet --install --install-for-all --install-path=/usr/local/Ascend
