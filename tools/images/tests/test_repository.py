@@ -71,7 +71,7 @@ def test_real_repository_contracts() -> None:
     """Validate real image graph, account, COPY and README contracts."""
     repo = ImageRepository(ROOT).load()
     repo.validate_documentation()
-    assert len(repo.families) == 7
+    assert len(repo.families) == 8
     ascend = repo.families["luciole-ascend"]
     assert ascend.platforms == ("linux/arm64",)
     assert ascend.variants[0].base_digest is None
@@ -100,10 +100,15 @@ def test_real_repository_contracts() -> None:
     assert atc.variants[0].build_args["SSH_MODE"] == "key-only"
     assert atc.variants[0].tests[0].policy == "required"
     assert atc.variants[0].tests[0].entrypoint == "bash"
+    tensorrt = repo.families["luciole-tensorrt-dev"]
+    assert tensorrt.platforms == ("linux/amd64",)
+    assert tensorrt.publish
+    assert not tensorrt.variants[0].dependencies
+    assert tensorrt.variants[0].tests[0].policy == "required"
     plan = repo.make_plan(repo.variants)
     workers = plan["build_matrix"]["include"]
-    assert len(workers) == 4
-    assert len({worker["worker_id"] for worker in workers}) == 4
+    assert len(workers) == 5
+    assert len({worker["worker_id"] for worker in workers}) == 5
     for worker in workers:
         names = {
             item["name"]
@@ -115,6 +120,7 @@ def test_real_repository_contracts() -> None:
             {"luciole-ascend", "ascend-peft", "ascend-torch-infer-server"},
             {"luciole-cuda-base", "luciole-cuda-dev", "luciole-cuda-runtime"},
             {"ascend-atc"},
+            {"luciole-tensorrt-dev"},
         )
     common = "vendor/image-kit/assets/python-dev-requirements.txt"
     assert repo.affected([common]) == set(repo.variants) - {atc.variants[0].key}

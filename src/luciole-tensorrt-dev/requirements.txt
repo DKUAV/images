@@ -1,0 +1,13 @@
+-r python-dev-requirements.txt
+
+# ONNX Runtime 1.18.1 wheels use the NumPy 1.x ABI.
+numpy<2
+onnx==1.16.1
+onnxruntime==1.18.1
+opencv-contrib-python
+scikit-image
+h5py
+onnx-simplifier
+lap
+motmetrics
+filterpy

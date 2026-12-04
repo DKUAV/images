@@ -1,6 +1,6 @@
 # DKUAV Images
 
-Container images for the DKUAV / Luciole stack, published to `ghcr.io/dkuav/<image>`.
+Container images for the DKUAV / Luciole stack. Published images use `ghcr.io/dkuav/<image>`.
 
 > 中文文档：[README_zh.md](README_zh.md)
 
@@ -11,6 +11,7 @@ graph TD
   N["NVIDIA PyTorch 26.06-py3"] --> B["luciole-cuda-base"]
   B --> D["luciole-cuda-dev"]
   B --> R["luciole-cuda-runtime"]
+  CUDA129["NVIDIA CUDA 12.9.2 / Ubuntu 20.04"] --> TRT["luciole-tensorrt-dev"]
   A["Ascend TorchNPU 2.10.0.post7"] --> NPU["luciole-ascend"]
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
@@ -26,6 +27,10 @@ graph TD
 | [luciole-cuda-runtime](src/luciole-cuda-runtime/README.md) | Deployment / CI runners | Base + ROS 2 Jazzy (inherits base build tools; omits dev shell and LLVM) | Required |
 
 > **Notes:** `luciole-cuda-runtime` inherits the base toolchain and is not a minimal CUDA runtime image. `luciole-cuda-dev` and `luciole-cuda-runtime` switch persisted `apt` and `pip` mirrors to Aliyun after installation; `luciole-cuda-base` keeps upstream sources.
+
+### TensorRT Development (`linux/amd64`)
+
+[luciole-tensorrt-dev](src/luciole-tensorrt-dev/README.md) includes TensorRT 10.13.0, CPU ONNX Runtime, an ARM64 toolchain, and CANN 8.5.0 x86 ATC for Ascend 310B. The smoke test is required.
 
 ### Ascend Family (`linux/arm64`)
 
