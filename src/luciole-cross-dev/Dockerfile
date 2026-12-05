@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 ARG BASE_IMAGE=ubuntu:20.04
+ARG IMAGE_FLAVOR=cpu
 
 FROM scratch AS sources
 ADD --checksum=sha256:e1fdeb5359407c948569905b4eb76af50b8bdb38b2bd3f2ad6516fe4a7186d6a \
@@ -30,16 +31,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
         libc6-dev-arm64-cross \
     && rm -rf /var/lib/apt/lists/*
-COPY src/luciole-cpu-dev/aarch64-linux-gnu.cmake /opt/toolchains/aarch64-linux-gnu.cmake
+COPY src/luciole-cross-dev/aarch64-linux-gnu.cmake /opt/toolchains/aarch64-linux-gnu.cmake
 
 FROM cross-tools AS opencv-arm64
 RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build \
     && rm -rf /var/lib/apt/lists/*
-COPY --chmod=0755 src/luciole-cpu-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
+COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
 RUN --network=none --mount=type=bind,from=sources,source=/opencv.tar.gz,target=/tmp/opencv.tar.gz \
     /tmp/build-opencv-arm64.sh
 
-FROM cross-tools AS development
+FROM cross-tools AS cpu
 COPY --chmod=0755 vendor/image-kit/scripts/dev/dev-tools.sh /tmp/scripts/dev-tools.sh
 RUN /tmp/scripts/dev-tools.sh
 COPY --chmod=0755 src/_scripts/dev/luciole-dev-tools.sh /tmp/scripts/luciole-dev-tools.sh
@@ -69,7 +70,7 @@ RUN /tmp/scripts/micromamba.sh --version 2.10.0-0 \
 
 # Keep the managed interpreter separate from the ARM64 compiler toolchain directory.
 COPY vendor/image-kit/assets/python-dev-requirements.txt /tmp/python-dev-requirements.txt
-COPY src/luciole-cpu-dev/requirements.txt /tmp/requirements.txt
+COPY src/luciole-cross-dev/requirements.txt /tmp/requirements.txt
 RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
     && rm -rf /var/lib/apt/lists/* \
     && /usr/bin/python3 -m pip install --no-cache-dir uv==0.10.8 \
@@ -79,7 +80,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
     && uv pip install --python /opt/dev/bin/python --requirement /tmp/requirements.txt
 ENV PATH="/opt/dev/bin:${PATH}"
 
-COPY --chmod=0755 src/luciole-cpu-dev/install-onnxruntime-sdk.sh /tmp/scripts/install-onnxruntime-sdk.sh
+COPY --chmod=0755 src/luciole-cross-dev/install-onnxruntime-sdk.sh /tmp/scripts/install-onnxruntime-sdk.sh
 RUN --mount=type=bind,from=sources,source=/onnxruntime.nupkg,target=/tmp/onnxruntime.nupkg \
     /tmp/scripts/install-onnxruntime-sdk.sh
 
@@ -120,3 +121,38 @@ ENV SSH_USER=${USERNAME} SSH_MODE=key-only XDG_RUNTIME_DIR=/run/user/${USER_UID}
 USER ${USERNAME}
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint"]
 CMD ["/bin/zsh"]
+
+FROM scratch AS cann-packages
+ADD --checksum=sha256:2cd6412133f1388761051f94f7f59ce428ba2836335ac37dbfd1b96dc6eca5b9 \
+    https://ascend-repo.obs.cn-east-2.myhuaweicloud.com/CANN/CANN%208.5.0/Ascend-cann-toolkit_8.5.0_linux-x86_64.run /cann-toolkit.run
+ADD --checksum=sha256:ad6f10e0d899059ab78fae7c6b6877926e025ab5d78369126ebe4bb4e98591b8 \
+    https://ascend-repo.obs.cn-east-2.myhuaweicloud.com/CANN/CANN%208.5.0/Ascend-cann-310b-ops_8.5.0_linux-x86_64.run /cann-310b-ops.run
+
+FROM ${BASE_IMAGE} AS cann
+USER root
+
+# Use the upstream archive during builds and keep the inherited user mirrors.
+RUN sed 's@mirrors.aliyun.com/ubuntu@azure.archive.ubuntu.com/ubuntu@g' \
+        /etc/apt/sources.list > /tmp/cann-apt.list \
+    && apt-get -o Dir::Etc::sourcelist=/tmp/cann-apt.list -o Dir::Etc::sourceparts=- update \
+    && apt-get -o Dir::Etc::sourcelist=/tmp/cann-apt.list -o Dir::Etc::sourceparts=- \
+        install -y --no-install-recommends libnuma1 libxml2 \
+    && rm -rf /var/lib/apt/lists/* /tmp/cann-apt.list
+
+COPY src/luciole-cross-dev/atc-requirements.txt /tmp/atc-requirements.txt
+RUN export UV_PYTHON_INSTALL_DIR=/opt/uv/python UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1 \
+    && uv venv --managed-python --python 3.11 --seed /opt/cann-python \
+    && uv pip install --python /opt/cann-python/bin/python --requirement /tmp/atc-requirements.txt \
+    && rm /tmp/atc-requirements.txt
+
+COPY --chmod=0755 src/luciole-cross-dev/install-cann.sh /tmp/install-cann.sh
+RUN --network=none --mount=type=bind,from=cann-packages,source=/cann-toolkit.run,target=/tmp/cann-toolkit.run \
+    --mount=type=bind,from=cann-packages,source=/cann-310b-ops.run,target=/tmp/cann-310b-ops.run \
+    /tmp/install-cann.sh && rm /tmp/install-cann.sh
+COPY --chmod=0755 src/luciole-cross-dev/atc.sh /usr/local/bin/atc
+
+ARG USERNAME=luciole
+USER ${USERNAME}
+
+# Select the final stage for this manifest variant.
+FROM ${IMAGE_FLAVOR} AS image

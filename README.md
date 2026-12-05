@@ -12,8 +12,8 @@ graph TD
   B --> D["luciole-cuda-dev"]
   B --> R["luciole-cuda-runtime"]
   CUDA129["NVIDIA CUDA 12.9.2 / Ubuntu 20.04"] --> TRT["luciole-tensorrt-dev"]
-  FOCAL["Ubuntu 20.04"] --> CPU["luciole-cpu-dev"]
-  CPU --> CANNDEV["luciole-cann-dev"]
+  FOCAL["Ubuntu 20.04"] --> CPU["luciole-cross-dev:cpu-ubuntu20.04"]
+  CPU --> CANNDEV["luciole-cross-dev:cann8.5.0-310b-ubuntu20.04"]
   A["Ascend TorchNPU 2.10.0.post7"] --> NPU["luciole-ascend"]
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
@@ -34,11 +34,9 @@ graph TD
 
 [luciole-tensorrt-dev](src/luciole-tensorrt-dev/README.md) includes TensorRT 10.13.0, CPU ONNX Runtime, an ARM64 toolchain, and CANN 8.5.0 x86 ATC for Ascend 310B. The smoke test is required.
 
-### CPU Development (`linux/amd64`)
+### Cross-Compilation Development (`linux/amd64`)
 
-[luciole-cpu-dev](src/luciole-cpu-dev/README.md) provides the full Luciole developer environment on Ubuntu 20.04 with CPU ONNX Runtime, native OpenCV, and bundled ARM64 OpenCV and ONNX Runtime C++ SDKs. The smoke test is required.
-
-[luciole-cann-dev](src/luciole-cann-dev/README.md) inherits the CPU development image and adds CANN 8.5.0 x86 ATC, 310B operators, and ARM64 AscendCL linker inputs. The smoke tests are required.
+[luciole-cross-dev](src/luciole-cross-dev/README.md) publishes two tags from one build graph. `cpu-ubuntu20.04` provides the full developer environment, CPU ONNX Runtime, native OpenCV, and bundled ARM64 OpenCV and ONNX Runtime C++ SDKs. `cann8.5.0-310b-ubuntu20.04` inherits the CPU variant and adds CANN 8.5.0 x86 ATC, 310B operators, and ARM64 AscendCL linker inputs. Both variants require smoke tests.
 
 ### Ascend Family (`linux/arm64`)
 

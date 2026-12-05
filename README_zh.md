@@ -12,8 +12,8 @@ graph TD
   B --> D["luciole-cuda-dev"]
   B --> R["luciole-cuda-runtime"]
   CUDA129["NVIDIA CUDA 12.9.2 / Ubuntu 20.04"] --> TRT["luciole-tensorrt-dev"]
-  FOCAL["Ubuntu 20.04"] --> CPU["luciole-cpu-dev"]
-  CPU --> CANNDEV["luciole-cann-dev"]
+  FOCAL["Ubuntu 20.04"] --> CPU["luciole-cross-dev:cpu-ubuntu20.04"]
+  CPU --> CANNDEV["luciole-cross-dev:cann8.5.0-310b-ubuntu20.04"]
   A["Ascend TorchNPU 2.10.0.post7"] --> NPU["luciole-ascend"]
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
@@ -34,11 +34,9 @@ graph TD
 
 [luciole-tensorrt-dev](src/luciole-tensorrt-dev/README_zh.md) 包含 TensorRT 10.13.0、CPU 版 ONNX Runtime、ARM64 工具链，以及面向昇腾 310B 的 CANN 8.5.0 x86 ATC。烟测必须通过。
 
-### CPU 开发环境（`linux/amd64`）
+### 交叉编译开发环境（`linux/amd64`）
 
-[luciole-cpu-dev](src/luciole-cpu-dev/README_zh.md) 基于 Ubuntu 20.04，包含完整 Luciole 开发环境、CPU 版 ONNX Runtime、x86 OpenCV，以及内置的 ARM64 OpenCV 和 ONNX Runtime C++ SDK。烟测必须通过。
-
-[luciole-cann-dev](src/luciole-cann-dev/README_zh.md) 继承 CPU 开发镜像，增加 CANN 8.5.0 x86 ATC、310B 算子和 ARM64 AscendCL 链接文件。烟测必须通过。
+[luciole-cross-dev](src/luciole-cross-dev/README_zh.md) 从同一构建图发布两个 tag。`cpu-ubuntu20.04` 包含完整开发环境、CPU 版 ONNX Runtime、x86 OpenCV，以及内置的 ARM64 OpenCV 和 ONNX Runtime C++ SDK。`cann8.5.0-310b-ubuntu20.04` 继承 CPU 版，增加 CANN 8.5.0 x86 ATC、310B 算子和 ARM64 AscendCL 链接文件。两版烟测均必须通过。
 
 ### 昇腾 Ascend 系列（`linux/arm64`）
 
