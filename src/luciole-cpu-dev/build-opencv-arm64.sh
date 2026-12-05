@@ -21,3 +21,8 @@ cmake -S "$work_dir/source" -B "$work_dir/build" -G Ninja \
     -DWITH_TBB=OFF -DWITH_V4L=OFF -DWITH_VTK=OFF
 cmake --build "$work_dir/build" --parallel 4
 cmake --install "$work_dir/build" --strip
+
+# Preserve the notices for OpenCV and the bundled WebP codec.
+license_dir=/opt/opencv/aarch64/share/licenses/opencv4
+install -D -m 0644 "$work_dir/source/LICENSE" "$license_dir/LICENSE"
+install -m 0644 "$work_dir/source/3rdparty/libwebp/COPYING" "$license_dir/libwebp-COPYING"
