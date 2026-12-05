@@ -12,6 +12,7 @@ graph TD
   B --> D["luciole-cuda-dev"]
   B --> R["luciole-cuda-runtime"]
   CUDA129["NVIDIA CUDA 12.9.2 / Ubuntu 20.04"] --> TRT["luciole-tensorrt-dev"]
+  FOCAL["Ubuntu 20.04"] --> CPU["luciole-cpu-dev"]
   A["Ascend TorchNPU 2.10.0.post7"] --> NPU["luciole-ascend"]
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
@@ -31,6 +32,10 @@ graph TD
 ### TensorRT Development (`linux/amd64`)
 
 [luciole-tensorrt-dev](src/luciole-tensorrt-dev/README.md) includes TensorRT 10.13.0, CPU ONNX Runtime, an ARM64 toolchain, and CANN 8.5.0 x86 ATC for Ascend 310B. The smoke test is required.
+
+### CPU Development (`linux/amd64`)
+
+[luciole-cpu-dev](src/luciole-cpu-dev/README.md) provides the full Luciole developer environment on Ubuntu 20.04 with CPU ONNX Runtime, native OpenCV, and bundled ARM64 OpenCV and ONNX Runtime C++ SDKs. The smoke test is required.
 
 ### Ascend Family (`linux/arm64`)
 

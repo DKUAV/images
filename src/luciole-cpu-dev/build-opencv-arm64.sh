@@ -1,0 +1,23 @@
+#!/bin/bash
+# Cross-build a self-contained ARM64 CPU OpenCV C++ distribution as root.
+set -euo pipefail
+
+work_dir=$(mktemp -d)
+trap 'rm -rf -- "$work_dir"' EXIT
+mkdir "$work_dir/source"
+tar -xzf /tmp/opencv.tar.gz -C "$work_dir/source" --strip-components=1
+
+cmake -S "$work_dir/source" -B "$work_dir/build" -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/opencv/aarch64 \
+    -DBUILD_LIST=calib3d,core,dnn,features2d,flann,imgcodecs,imgproc,ml,objdetect,photo,stitching,video,videoio \
+    -DBUILD_SHARED_LIBS=ON -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF \
+    -DBUILD_EXAMPLES=OFF -DBUILD_opencv_apps=OFF -DBUILD_JAVA=OFF \
+    -DBUILD_opencv_python2=OFF -DBUILD_opencv_python3=OFF \
+    -DBUILD_JPEG=ON -DBUILD_PNG=ON -DBUILD_TIFF=ON -DBUILD_WEBP=ON -DBUILD_ZLIB=ON \
+    -DWITH_ADE=OFF -DWITH_CUDA=OFF -DWITH_FFMPEG=OFF -DWITH_GSTREAMER=OFF \
+    -DWITH_GTK=OFF -DWITH_IPP=OFF -DWITH_ITT=OFF -DWITH_JASPER=OFF \
+    -DWITH_LAPACK=OFF -DWITH_OPENCL=OFF -DWITH_OPENEXR=OFF -DWITH_QT=OFF \
+    -DWITH_TBB=OFF -DWITH_V4L=OFF -DWITH_VTK=OFF
+cmake --build "$work_dir/build" --parallel 4
+cmake --install "$work_dir/build" --strip
