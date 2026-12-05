@@ -1,0 +1,49 @@
+schema_version: 2
+name: luciole-cross-dev
+description: Ubuntu 20.04 development with CPU OpenCV and ONNX Runtime, ARM64 SDKs, and a CANN 8.5.0 variant for Ascend 310B.
+dockerfile: src/luciole-cross-dev/Dockerfile
+context: .
+platforms:
+- linux/amd64
+publish: true
+variants:
+- id: cpu-ubuntu20.04
+  base:
+    image: ubuntu:20.04
+    digest: sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
+  build_args:
+    IMAGE_FLAVOR: cpu
+    TZ: Asia/Shanghai
+    LIBDATACHANNEL_VERSION: v0.24.5
+    RPCLIB_VERSION: v2.3.0
+    ICEORYX_VERSION: v2.0.8
+    USERNAME: luciole
+    USER_UID: 1000
+    USER_GID: 1000
+  tests:
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-cpu-dev.sh
+    inputs:
+    - src/_tests/cpu-dev-onnx.sh
+    policy: required
+    entrypoint: image
+- id: cann8.5.0-310b-ubuntu20.04
+  base:
+    target: luciole-cross-dev/cpu-ubuntu20.04
+    context: cpu_base
+  build_args:
+    IMAGE_FLAVOR: cann
+    USERNAME: luciole
+  tests:
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-cpu-dev.sh
+    inputs:
+    - src/_tests/cpu-dev-onnx.sh
+    policy: required
+    entrypoint: image
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-cann-dev.sh
+    inputs:
+    - src/_tests/cpu-dev-onnx.sh
+    policy: required
+    entrypoint: image

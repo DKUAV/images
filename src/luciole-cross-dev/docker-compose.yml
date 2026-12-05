@@ -1,0 +1,27 @@
+x-development: &development
+  platform: linux/amd64
+  stdin_open: true
+  tty: true
+
+services:
+  cpu:
+    <<: *development
+    build:
+      context: ../..
+      dockerfile: src/luciole-cross-dev/Dockerfile
+    image: ghcr.io/dkuav/luciole-cross-dev:cpu-ubuntu20.04
+    ports:
+      - "2224:22"
+  cann:
+    <<: *development
+    build:
+      context: ../..
+      dockerfile: src/luciole-cross-dev/Dockerfile
+      additional_contexts:
+        cpu_base: service:cpu
+      args:
+        BASE_IMAGE: cpu_base
+        IMAGE_FLAVOR: cann
+    image: ghcr.io/dkuav/luciole-cross-dev:cann8.5.0-310b-ubuntu20.04
+    ports:
+      - "2225:22"
