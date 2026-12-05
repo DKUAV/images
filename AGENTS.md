@@ -12,6 +12,7 @@
 - Internal bases use `base.target` and `base.context` and same-checkout Bake named contexts. The planner adds build ancestors without selecting them for publication. Child platforms must be supported by their parent.
 - External bases need an explicit version tag and an explicit digest value or null. CUDA uses `nvcr.io/nvidia/pytorch:26.06-py3`. `luciole-ascend` uses `ascendai/torch-npu:2.10.0.post7-cann9.2.0-910b-ubuntu22.04-py3.12` with a null digest. `ascend-atc` pins `quay.io/ascend/cann:8.5.0-910b-ubuntu22.04-py3.11` by digest. Its entrypoint keeps the vendor CANN initialization sequence before delegating to shared SSH setup. Install AMCT ACL from the matching CANN release into the Toolkit and keep AMCT ONNX in its own Python environment so ATC continues to use the vendor Python packages.
 - `BASE_IMAGE` is injected by the build tool. Direct Docker/Compose builds retain Dockerfile defaults and final-image `BASE_TAG` compatibility; these use the published base by default.
+- `luciole-tensorrt-dev` uses `nvidia/cuda:12.9.2-cudnn-devel-ubuntu20.04` directly and builds on native amd64. Keep TensorRT on CUDA 12.x, use CPU ONNX Runtime, and keep CANN 8.5.0 x86 ATC and its 310B operators in an isolated compiler environment. ARM64 AscendCL stubs are linker inputs. The `Ascend310B4` OM smoke runs on the CPU and board inference requires separate verification.
 
 ## Shared scripts and Dockerfiles
 

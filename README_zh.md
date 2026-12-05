@@ -1,6 +1,6 @@
 # DKUAV Images
 
-DKUAV / Luciole 系列容器镜像仓库，统一发布至 `ghcr.io/dkuav/<image>`。
+DKUAV / Luciole 系列容器镜像仓库。已发布的镜像使用 `ghcr.io/dkuav/<image>`。
 
 > English documentation: [README.md](README.md)
 
@@ -11,6 +11,7 @@ graph TD
   N["NVIDIA PyTorch 26.06-py3"] --> B["luciole-cuda-base"]
   B --> D["luciole-cuda-dev"]
   B --> R["luciole-cuda-runtime"]
+  CUDA129["NVIDIA CUDA 12.9.2 / Ubuntu 20.04"] --> TRT["luciole-tensorrt-dev"]
   A["Ascend TorchNPU 2.10.0.post7"] --> NPU["luciole-ascend"]
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
@@ -26,6 +27,10 @@ graph TD
 | [luciole-cuda-runtime](src/luciole-cuda-runtime/README_zh.md) | 部署运行 / CI 环境 | Base + ROS 2 Jazzy（继承基础构建工具，不含开发 shell 与 LLVM） | 必须通过 |
 
 > **说明：** `luciole-cuda-runtime` 继承了 base 的工具链，并非精简版 CUDA runtime 镜像。`luciole-cuda-dev` 与 `luciole-cuda-runtime` 在安装完成后会将持久化的 `apt` 和 `pip` 源切换为阿里云；`luciole-cuda-base` 保持上游源。
+
+### TensorRT 开发环境（`linux/amd64`）
+
+[luciole-tensorrt-dev](src/luciole-tensorrt-dev/README_zh.md) 包含 TensorRT 10.13.0、CPU 版 ONNX Runtime、ARM64 工具链，以及面向昇腾 310B 的 CANN 8.5.0 x86 ATC。烟测必须通过。
 
 ### 昇腾 Ascend 系列（`linux/arm64`）
 

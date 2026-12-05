@@ -1,0 +1,27 @@
+schema_version: 2
+name: luciole-tensorrt-dev
+description: CUDA and TensorRT development with CPU ONNX Runtime, ARM64 cross-compilation, and CANN 8.5.0 ATC for Ascend 310B.
+dockerfile: src/luciole-tensorrt-dev/Dockerfile
+context: .
+platforms:
+- linux/amd64
+publish: true
+variants:
+- id: cuda12.9.2-ubuntu20.04
+  base:
+    image: nvidia/cuda:12.9.2-cudnn-devel-ubuntu20.04
+    digest: null
+  build_args:
+    TZ: Asia/Shanghai
+    TENSORRT_VERSION: 10.13.0.35-1+cuda12.9
+    LIBDATACHANNEL_VERSION: v0.24.5
+    RPCLIB_VERSION: v2.3.0
+    ICEORYX_VERSION: v2.0.8
+    USERNAME: luciole
+    USER_UID: 1000
+    USER_GID: 1000
+  tests:
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-tensorrt-dev.sh
+    policy: required
+    entrypoint: image
