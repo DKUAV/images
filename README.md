@@ -13,6 +13,7 @@ graph TD
   B --> R["luciole-cuda-runtime"]
   CUDA129["NVIDIA CUDA 12.9.2 / Ubuntu 20.04"] --> TRT["luciole-tensorrt-dev"]
   FOCAL["Ubuntu 20.04"] --> CPU["luciole-cpu-dev"]
+  CPU --> CANNDEV["luciole-cann-dev"]
   A["Ascend TorchNPU 2.10.0.post7"] --> NPU["luciole-ascend"]
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
@@ -36,6 +37,8 @@ graph TD
 ### CPU Development (`linux/amd64`)
 
 [luciole-cpu-dev](src/luciole-cpu-dev/README.md) provides the full Luciole developer environment on Ubuntu 20.04 with CPU ONNX Runtime, native OpenCV, and bundled ARM64 OpenCV and ONNX Runtime C++ SDKs. The smoke test is required.
+
+[luciole-cann-dev](src/luciole-cann-dev/README.md) inherits the CPU development image and adds CANN 8.5.0 x86 ATC, 310B operators, and ARM64 AscendCL linker inputs. The smoke tests are required.
 
 ### Ascend Family (`linux/arm64`)
 

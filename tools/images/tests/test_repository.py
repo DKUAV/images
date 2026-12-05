@@ -71,7 +71,7 @@ def test_real_repository_contracts() -> None:
     """Validate real image graph, account, COPY and README contracts."""
     repo = ImageRepository(ROOT).load()
     repo.validate_documentation()
-    assert len(repo.families) == 9
+    assert len(repo.families) == 10
     ascend = repo.families["luciole-ascend"]
     assert ascend.platforms == ("linux/arm64",)
     assert ascend.variants[0].base_digest is None
@@ -109,6 +109,16 @@ def test_real_repository_contracts() -> None:
     assert cpu.platforms == ("linux/amd64",)
     assert not cpu.variants[0].dependencies
     assert cpu.variants[0].tests[0].policy == "required"
+    cann = repo.families["luciole-cann-dev"]
+    assert cann.platforms == ("linux/amd64",)
+    dependency = cann.variants[0].dependencies[0]
+    assert dependency.key == cpu.variants[0].key
+    assert dependency.context == "cpu_base"
+    assert all(test.policy == "required" for test in cann.variants[0].tests)
+    assert repo.affected(["src/luciole-cpu-dev/Dockerfile"]) == {
+        cpu.variants[0].key,
+        cann.variants[0].key,
+    }
     plan = repo.make_plan(repo.variants)
     workers = plan["build_matrix"]["include"]
     assert len(workers) == 6
@@ -125,7 +135,7 @@ def test_real_repository_contracts() -> None:
             {"luciole-cuda-base", "luciole-cuda-dev", "luciole-cuda-runtime"},
             {"ascend-atc"},
             {"luciole-tensorrt-dev"},
-            {"luciole-cpu-dev"},
+            {"luciole-cpu-dev", "luciole-cann-dev"},
         )
     common = "vendor/image-kit/assets/python-dev-requirements.txt"
     assert repo.affected([common]) == set(repo.variants) - {atc.variants[0].key}

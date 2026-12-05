@@ -1,0 +1,28 @@
+schema_version: 2
+name: luciole-cann-dev
+description: Ubuntu 20.04 development with CPU vision SDKs, CANN 8.5.0 x86 ATC for Ascend 310B, and ARM64 AscendCL linking.
+dockerfile: src/luciole-cann-dev/Dockerfile
+context: .
+platforms:
+- linux/amd64
+publish: true
+variants:
+- id: 8.5.0-310b-ubuntu20.04
+  base:
+    target: luciole-cpu-dev/ubuntu20.04
+    context: cpu_base
+  build_args:
+    USERNAME: luciole
+  tests:
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-cpu-dev.sh
+    inputs:
+    - src/_tests/cpu-dev-onnx.sh
+    policy: required
+    entrypoint: image
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-cann-dev.sh
+    inputs:
+    - src/_tests/cpu-dev-onnx.sh
+    policy: required
+    entrypoint: image

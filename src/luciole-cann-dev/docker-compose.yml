@@ -1,0 +1,11 @@
+services:
+  app:
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: src/luciole-cann-dev/Dockerfile
+    image: ghcr.io/dkuav/luciole-cann-dev:8.5.0-310b-ubuntu20.04
+    stdin_open: true
+    tty: true
+    ports:
+      - "2225:22"

@@ -14,6 +14,7 @@
 - `BASE_IMAGE` is injected by the build tool. Direct Docker/Compose builds retain Dockerfile defaults and final-image `BASE_TAG` compatibility; these use the published base by default.
 - `luciole-tensorrt-dev` uses `nvidia/cuda:12.9.2-cudnn-devel-ubuntu20.04` directly and builds on native amd64. Keep TensorRT on CUDA 12.x, use CPU ONNX Runtime, and keep CANN 8.5.0 x86 ATC and its 310B operators in an isolated compiler environment. ARM64 AscendCL stubs are linker inputs. The `Ascend310B4` OM smoke runs on the CPU and board inference requires separate verification.
 - `luciole-cpu-dev` builds on native amd64 from Ubuntu 20.04 with Python 3.11, the full developer shell, native CPU OpenCV and ONNX Runtime, and separate ARM64 C++ SDKs. Confine the ARM64 OpenCV package to cross-compilation searches and retain the apt-owned native OpenCV configuration.
+- `luciole-cann-dev` inherits `luciole-cpu-dev` through the same-checkout build graph. Keep the inherited developer environment and key-only SSH, isolate CANN 8.5.0 ATC dependencies, and require both the CPU smoke and x86 ATC/ARM64 AscendCL checks.
 
 ## Shared scripts and Dockerfiles
 
