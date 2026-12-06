@@ -9,6 +9,12 @@ ADD --checksum=sha256:e1fdeb5359407c948569905b4eb76af50b8bdb38b2bd3f2ad6516fe4a7
 ADD --checksum=sha256:9ccb2192d7e8c03c58fee07051364d94ed7599363f3b0dce1c5e6cc11c1bb0ec \
     https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.2.0 /opencv.tar.gz
 
+FROM scratch AS opencv-compat-sources
+ADD --checksum=sha256:ddf76f9dffd322c7c3cb1f721d0887f62d747b82059342213138dc190f28bc6c \
+    https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.9.0 /opencv-4.9.0.tar.gz
+ADD --checksum=sha256:8952c45a73b75676c522dd574229f563e43c271ae1d5bbbd26f8e2b6bc1a4dae \
+    https://codeload.github.com/opencv/opencv_contrib/tar.gz/refs/tags/4.9.0 /opencv-contrib-4.9.0.tar.gz
+
 FROM ${BASE_IMAGE} AS system
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=en_US.UTF-8 LANGUAGE=en_US:en \
@@ -40,7 +46,7 @@ COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-
 RUN --network=none --mount=type=bind,from=sources,source=/opencv.tar.gz,target=/tmp/opencv.tar.gz \
     /tmp/build-opencv-arm64.sh
 
-FROM cross-tools AS cpu
+FROM cross-tools AS cpu-tools
 COPY --chmod=0755 vendor/image-kit/scripts/dev/dev-tools.sh /tmp/scripts/dev-tools.sh
 RUN /tmp/scripts/dev-tools.sh
 COPY --chmod=0755 src/_scripts/dev/luciole-dev-tools.sh /tmp/scripts/luciole-dev-tools.sh
@@ -107,9 +113,27 @@ RUN /tmp/scripts/precommit.sh --config /tmp/assets/.pre-commit-config.yaml
 
 USER root
 COPY --from=opencv-arm64 /opt/opencv/aarch64 /opt/opencv/aarch64
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        cmake libboost-all-dev libconsole-bridge-dev \
+        libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
+        libceres-dev libeigen3-dev libfreetype6-dev libharfbuzz-dev libhdf5-dev \
+        libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libtesseract-dev \
+        libogre-1.12-dev libqt5opengl5-dev libv4l-dev libvtk7-dev pkg-config qtbase5-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM cpu-tools AS opencv-amd64
+COPY --chmod=0755 src/luciole-cross-dev/build-opencv-amd64.sh /tmp/build-opencv-amd64.sh
+RUN --mount=type=cache,target=/var/cache/opencv-downloads,sharing=locked \
+    --mount=type=bind,from=opencv-compat-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
+    --mount=type=bind,from=opencv-compat-sources,source=/opencv-contrib-4.9.0.tar.gz,target=/tmp/opencv-contrib-4.9.0.tar.gz \
+    /tmp/build-opencv-amd64.sh
+
+FROM cpu-tools AS cpu
+COPY --from=opencv-amd64 /opt/opencv/4.9 /opt/opencv/4.9
 COPY --chmod=0755 vendor/image-kit/scripts/system/finalize-mirror.sh /tmp/scripts/finalize-mirror.sh
 RUN printf '%s\n' 'export PATH="/opt/dev/bin:$PATH"' > /etc/profile.d/luciole-development.sh \
     && printf '\n%s\n' '. /etc/profile.d/luciole-development.sh' >> /etc/zsh/zshenv \
+    && printf '%s\n' /opt/opencv/4.9/lib > /etc/ld.so.conf.d/opencv-4.9.conf \
     && install -d -o root -g root -m 0755 /usr/local \
     && chmod 1777 /tmp \
     && /tmp/scripts/finalize-mirror.sh --mirror aliyun \

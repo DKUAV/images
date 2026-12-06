@@ -4,6 +4,10 @@
 
 Both `linux/amd64` variants use Ubuntu 20.04 and Python 3.11. The `luciole` user (UID/GID 1000) has key-only SSH, zsh and Oh My Zsh, Vim and Neovim/NvChad, WSLg, GCC and LLVM, CMake/Ninja, Node.js/pnpm, uv, micromamba, and cached pre-commit hooks. The native toolset includes `libopencv-dev`, `opencv-contrib-python`, libdatachannel, rpclib, and iceoryx. Inference uses CPU ONNX Runtime 1.18.1.
 
+Both variants install the native Boost and console_bridge development packages (`libboost-all-dev` and `libconsole-bridge-dev`) from the Ubuntu 20.04 repositories.
+
+Both variants also provide OpenCV 4.9.0 x86_64 shared libraries under `/opt/opencv/4.9` for existing applications that require `libopencv_*.so.409`. The build includes OpenCV and the contrib C++ modules supported by the CPU build. The dynamic linker discovers the `.409` libraries through `ldconfig`. Native CMake searches still default to the Ubuntu OpenCV 4.2 package. To explicitly build against OpenCV 4.9, configure a fresh build directory with `-DOpenCV_DIR=/opt/opencv/4.9/lib/cmake/opencv4`.
+
 | GHCR tag | Contents | Compose service | Host SSH port |
 | --- | --- | --- | --- |
 | `cpu-ubuntu20.04` | CPU development tools and ARM64 OpenCV and ONNX Runtime C++ SDKs | `cpu` | `2224` |
@@ -80,4 +84,4 @@ atc --model=model.onnx --framework=5 --output=model-310b --soc_version="$SOC"
 
 For models with dynamic inputs, provide the input shape or the applicable ATC dynamic-shape options. Deploy the OM with the CANN runtime, driver and firmware compatible with the selected SoC. [ATC SoC options](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0036.html)
 
-Both variants require smoke tests for SSH, developer tools, CPU OpenCV and ONNX Runtime, and ARM64 SDK linking. The CANN variant also requires ATC conversion for `Ascend310B4` and ARM64 AscendCL linking. Run the ARM64 application and OM on the target board for deployment acceptance.
+Both variants require smoke tests for SSH, developer tools, native Boost and console_bridge, CPU OpenCV and ONNX Runtime, loading the OpenCV `.409` libraries, and ARM64 SDK linking. The CANN variant also requires ATC conversion for `Ascend310B4` and ARM64 AscendCL linking. Run the ARM64 application and OM on the target board for deployment acceptance.

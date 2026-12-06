@@ -4,6 +4,10 @@
 
 两个 `linux/amd64` 变体均使用 Ubuntu 20.04 和 Python 3.11，提供 `luciole` 用户（UID/GID 1000）、公钥 SSH、zsh 和 Oh My Zsh、Vim 和 Neovim/NvChad、WSLg、GCC 和 LLVM、CMake/Ninja、Node.js/pnpm、uv、micromamba 以及预缓存的 pre-commit hooks。x86 开发环境包含 `libopencv-dev`、`opencv-contrib-python`、libdatachannel、rpclib 和 iceoryx。推理使用 CPU 版 ONNX Runtime 1.18.1。
 
+两版均从 Ubuntu 20.04 仓库安装 x86_64 的 Boost 和 console_bridge 开发包（`libboost-all-dev` 和 `libconsole-bridge-dev`）。
+
+两版还在 `/opt/opencv/4.9` 下提供 OpenCV 4.9.0 的 x86_64 动态库，供依赖 `libopencv_*.so.409` 的现有程序使用。构建包含 OpenCV 主仓库和 CPU 构建支持的 contrib C++ 模块，动态链接器通过 `ldconfig` 找到 `.409` 库。x86 CMake 默认仍查找 Ubuntu 的 OpenCV 4.2 包。若要显式用 OpenCV 4.9 编译，请在新构建目录配置 `-DOpenCV_DIR=/opt/opencv/4.9/lib/cmake/opencv4`。
+
 | GHCR tag | 内容 | Compose 服务 | 主机 SSH 端口 |
 | --- | --- | --- | --- |
 | `cpu-ubuntu20.04` | CPU 开发工具及 ARM64 OpenCV、ONNX Runtime C++ SDK | `cpu` | `2224` |
@@ -80,4 +84,4 @@ atc --model=model.onnx --framework=5 --output=model-310b --soc_version="$SOC"
 
 动态输入可提供输入形状或相应的 ATC 动态形状参数。生成的 OM 应配合与目标 SoC 兼容的 CANN Runtime、驱动与固件使用。 [ATC SoC 参数](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0036.html)
 
-两版必过烟测均覆盖 SSH、开发工具、CPU OpenCV 和 ONNX Runtime，以及两套 ARM64 SDK 的交叉链接。CANN 版还实际生成 `Ascend310B4` OM 并交叉链接 ARM64 AscendCL。部署验收要在实际目标板运行 ARM64 应用和 OM。
+两版必过烟测均覆盖 SSH、开发工具、x86_64 Boost 和 console_bridge、CPU OpenCV 和 ONNX Runtime、OpenCV `.409` 动态库加载，以及两套 ARM64 SDK 的交叉链接。CANN 版还实际生成 `Ascend310B4` OM 并交叉链接 ARM64 AscendCL。部署验收要在实际目标板运行 ARM64 应用和 OM。
