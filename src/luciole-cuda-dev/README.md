@@ -26,11 +26,23 @@ Or run via Compose on a Docker host with NVIDIA GPU support (requests all GPUs a
 
 ```bash
 cd src/luciole-cuda-dev
+mkdir -p mount configs
+install -d -m 700 .ssh
+(umask 077 && touch configs/zsh_history configs/bash_history)
 docker compose up -d
 # On WSLg / X11 hosts, include the GUI overlay:
 # docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d
 docker compose exec -T app python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(0))'
+docker compose exec app zsh
 ```
+
+Use Docker Compose 2.23.1 or later. Give the container user (UID 1000) write access to the following host mounts. They persist after `docker compose down`.
+
+- `./mount` is the workspace. `docker compose exec` starts in `/work`.
+- `./.ssh` holds the SSH configuration. Add your public key to `./.ssh/authorized_keys` (mode `0600`). SSH sessions start in `/home/luciole`.
+- `./configs/zsh_history` and `./configs/bash_history` are mounted at `~/.zsh_history` and `~/.bash_history` in the container. Run the `touch` command above before the first start so Compose does not create directories at missing file paths.
+
+To use a proxy, fill in the empty upper- and lowercase proxy values in `docker-compose.yml`. CUDA dev uses host IPC for multiprocess training.
 
 ## What's Included
 

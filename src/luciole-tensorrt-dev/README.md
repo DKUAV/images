@@ -15,11 +15,22 @@ git submodule update --init --recursive
 docker build --platform linux/amd64 -f src/luciole-tensorrt-dev/Dockerfile \
   -t ghcr.io/dkuav/luciole-tensorrt-dev:cuda12.9.2-ubuntu20.04 .
 cd src/luciole-tensorrt-dev
+mkdir -p mount configs
+install -d -m 700 .ssh
+(umask 077 && touch configs/zsh_history configs/bash_history)
 docker compose up -d
 docker compose exec app zsh
 ```
 
-The Compose definition requests NVIDIA GPU access and maps SSH to port `2223`. To enable SSH, add your public key to `/home/luciole/.ssh/authorized_keys` in the running container. Use `docker compose stop` to stop it. `docker compose down` also removes the container and its writable filesystem. On a WSLg host, start it with `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d` to enable GUI forwarding.
+Use Docker Compose 2.23.1 or later. Give the container user (UID 1000) write access to the following host mounts. They persist after `docker compose down`.
+
+- `./mount` is the workspace. `docker compose exec` starts in `/work`.
+- `./.ssh` holds the SSH configuration. Add your public key to `./.ssh/authorized_keys` (mode `0600`). SSH sessions start in `/home/luciole`.
+- `./configs/zsh_history` and `./configs/bash_history` are mounted at `~/.zsh_history` and `~/.bash_history` in the container. Run the `touch` command above before the first start so Compose does not create directories at missing file paths.
+
+To use a proxy, fill in the empty upper- and lowercase proxy values in `docker-compose.yml`.
+
+Compose requests NVIDIA GPU access and maps SSH to port `2223`. Use `docker compose stop` to stop the service. On a WSLg host, start it with `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d` to enable GUI forwarding.
 
 ## Convert an ONNX model to Ascend OM
 

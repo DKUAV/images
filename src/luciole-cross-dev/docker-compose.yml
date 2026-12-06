@@ -1,11 +1,36 @@
 x-development: &development
   platform: linux/amd64
+  working_dir: /work
+  volumes:
+    - ./mount:/work
+    - ./.ssh:/home/luciole/.ssh
+    - ./configs/zsh_history:/home/luciole/.zsh_history
+    - ./configs/bash_history:/home/luciole/.bash_history
+  configs:
+    - source: zsh-history
+      target: /home/luciole/.oh-my-zsh/custom/compose-history.zsh
+  environment:
+    HTTP_PROXY: ""
+    HTTPS_PROXY: ""
+    NO_PROXY: ""
+    http_proxy: ""
+    https_proxy: ""
+    no_proxy: ""
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  cap_add:
+    - SYS_PTRACE
+  security_opt:
+    - seccomp:unconfined
+  restart: unless-stopped
+  command: sleep infinity
   stdin_open: true
   tty: true
 
 services:
   cpu:
     <<: *development
+    hostname: luciole-cross-cpu
     build:
       context: ../..
       dockerfile: src/luciole-cross-dev/Dockerfile
@@ -14,6 +39,7 @@ services:
       - "2224:22"
   cann:
     <<: *development
+    hostname: luciole-cross-cann
     build:
       context: ../..
       dockerfile: src/luciole-cross-dev/Dockerfile
@@ -25,3 +51,10 @@ services:
     image: ghcr.io/dkuav/luciole-cross-dev:cann8.5.0-310b-ubuntu20.04
     ports:
       - "2225:22"
+
+configs:
+  zsh-history:
+    content: |
+      # Rewrite the bind-mounted file in place and lock it across containers.
+      unsetopt HIST_SAVE_BY_COPY
+      setopt HIST_FCNTL_LOCK

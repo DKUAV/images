@@ -6,6 +6,12 @@ services:
     environment:
       ASCEND_VISIBLE_DEVICES: "${ASCEND_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
       SSH_MODE: key-only
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      no_proxy: ""
     shm_size: 8g
     stdin_open: true
     tty: true
@@ -20,10 +26,22 @@ services:
       - "8101:22"
     volumes:
       - ./mount:/work
+      - ./configs/zsh_history:/root/.zsh_history
+      - ./configs/bash_history:/root/.bash_history
       - type: bind
         source: "${SSH_CONFIG_DIR:-./secret}"
         target: /root/.ssh
         read_only: true
         bind:
           create_host_path: false
+    configs:
+      - source: zsh-history
+        target: /root/.oh-my-zsh/custom/compose-history.zsh
     command: sleep infinity
+
+configs:
+  zsh-history:
+    content: |
+      # Rewrite the bind-mounted file in place and lock it across shells.
+      unsetopt HIST_SAVE_BY_COPY
+      setopt HIST_FCNTL_LOCK

@@ -87,4 +87,10 @@ with `create_host_path: false`. Prepare mounted SSH directories and key files wi
 ownership and modes 0700/0600 for login. `luciole-cuda-dev` keeps WSLg/X11 mounts in the
 optional `docker-compose.wslg.yml` overlay.
 
+The CUDA dev, TensorRT dev and cross-dev Compose services start in `/work` and
+bind the image-local `mount/` and `.ssh/` directories. These services and the
+Ascend Compose services bind `./configs/zsh_history` and `./configs/bash_history`
+to the corresponding dotfiles in the login user's home (`/root` for Ascend).
+Exclude the development workspace, SSH directories and shell history files from Git and Docker build contexts.
+
 Use the shared v2 plan and derived native worker matrix. Validate/build/test before digest publication; merge checks all required workers and the full identity before updating tags. Formal versions promote a verified main receipt without rebuilding or creating Git tags. Keep component publication before consumer pin commits. Docs are English-only; README pairs remain bilingual.

@@ -44,8 +44,12 @@ export ASCEND_VISIBLE_DEVICES=0
 sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
 # 可选：添加公钥以启用 SSH 登录
 # sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
+mkdir -p src/ascend-peft/configs
+(umask 077 && touch src/ascend-peft/configs/{zsh_history,bash_history})
 docker compose -f src/ascend-peft/docker-compose.yml up -d
 ```
+
+使用 Docker Compose 2.23.1 或更新版本。首次启动前准备好历史文件，避免 Compose 将缺失的源路径创建为目录。容器内的 `/root/.zsh_history` 和 `/root/.bash_history` 会分别写到本镜像目录的 `configs/zsh_history` 和 `configs/bash_history`。需要代理时，在 `docker-compose.yml` 中填写默认留空的大小写代理变量。
 
 ## 内置内容
 

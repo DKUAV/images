@@ -46,11 +46,15 @@ sudo install -d -m 0700 src/luciole-ascend/secret
 sudo install -m 0600 ~/.ssh/id_ed25519.pub src/luciole-ascend/secret/authorized_keys
 # Optional: override for hosts with fewer NPUs
 # export ASCEND_VISIBLE_DEVICES=0,1
+mkdir -p src/luciole-ascend/configs
+(umask 077 && touch src/luciole-ascend/configs/{zsh_history,bash_history})
 docker compose -f src/luciole-ascend/docker-compose.yml pull
 docker compose -f src/luciole-ascend/docker-compose.yml up -d
 docker compose -f src/luciole-ascend/docker-compose.yml exec app npu-smi info
 docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
 ```
+
+Use Docker Compose 2.23.1 or later. Create the history files before the first start so Compose does not create directories at those paths. The container writes `/root/.zsh_history` and `/root/.bash_history` to `configs/zsh_history` and `configs/bash_history` in this image directory. To use a proxy, fill in the empty upper- and lowercase proxy variables in `docker-compose.yml`.
 
 > **SSH & permissions:** `src/luciole-ascend/secret/` and `authorized_keys` must be owned by `root` with modes `0700` and `0600`. Server host keys live under `/etc/ssh/ssh_host_*` outside this mount. To use password SSH as `root`, set `SSH_MODE=password` and mount a non-empty `SSH_PASSWORD_FILE`. Only publish port 22 on trusted interfaces.
 

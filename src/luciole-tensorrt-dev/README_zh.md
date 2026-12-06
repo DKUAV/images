@@ -15,11 +15,22 @@ git submodule update --init --recursive
 docker build --platform linux/amd64 -f src/luciole-tensorrt-dev/Dockerfile \
   -t ghcr.io/dkuav/luciole-tensorrt-dev:cuda12.9.2-ubuntu20.04 .
 cd src/luciole-tensorrt-dev
+mkdir -p mount configs
+install -d -m 700 .ssh
+(umask 077 && touch configs/zsh_history configs/bash_history)
 docker compose up -d
 docker compose exec app zsh
 ```
 
-Compose 启用 NVIDIA GPU，并将 SSH 映射到 `2223` 端口。需要 SSH 时，把公钥写入运行中容器的 `/home/luciole/.ssh/authorized_keys`。`docker compose stop` 停止容器。`docker compose down` 还会移除容器和它的可写文件系统。在 WSLg 宿主机上，用 `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d` 启用 GUI 转发。
+使用 Docker Compose 2.23.1 或更新版本。以下挂载需要对容器用户（UID 1000）可写，运行 `docker compose down` 后仍会保留。
+
+- `./mount` 是工作区，`docker compose exec` 从容器内的 `/work` 开始。
+- `./.ssh` 保存 SSH 配置。将公钥加入 `./.ssh/authorized_keys`，权限设为 `0600`。SSH 登录后位于 `/home/luciole`。
+- `./configs/zsh_history` 和 `./configs/bash_history` 分别挂载到容器内的 `~/.zsh_history` 和 `~/.bash_history`。首次启动前先用上面的 `touch` 准备文件，避免 Compose 将缺失的源路径创建为目录。
+
+使用代理时，在 `docker-compose.yml` 中填写默认留空的大小写代理变量。
+
+Compose 启用 NVIDIA GPU，并将 SSH 映射到 `2223` 端口。运行 `docker compose stop` 可停止服务。在 WSLg 宿主机上，用 `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d` 启用 GUI 转发。
 
 ## 把 ONNX 模型转换为昇腾 OM
 
