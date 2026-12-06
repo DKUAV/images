@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exercise CPU inference, native and cross-built OpenCV, and devshell over SSH.
+# Exercise CPU inference, native libraries, cross-built OpenCV, and devshell over SSH.
 
 source "$(dirname "${BASH_SOURCE[0]}")/cpu-dev-onnx.sh" || exit 1
 
@@ -105,6 +105,43 @@ native_cpp_smoke() {
         cmake --build native && ./native/inference && ./native/vision
 }
 
+opencv_compat_smoke() {
+    local library dependencies
+    cmake -S . -B opencv-compat -G Ninja \
+        -DOpenCV_DIR=/opt/opencv/4.9/lib/cmake/opencv4 -DCMAKE_SKIP_RPATH=ON &&
+        cmake --build opencv-compat --target vision &&
+        readelf -d opencv-compat/vision | grep -F 'Shared library: [libopencv_core.so.409]' &&
+        ./opencv-compat/vision &&
+        test -f /opt/opencv/4.9/lib/libopencv_ovis.so.409 &&
+        test -f /opt/opencv/4.9/lib/libopencv_ximgproc.so.409 || return 1
+
+    for library in /opt/opencv/4.9/lib/libopencv_*.so.409; do
+        dependencies=$(ldd -r "$library") || return 1
+        if grep -Eq 'not found|undefined symbol' <<< "$dependencies"; then
+            printf '%s\n%s\n' "$library" "$dependencies" >&2
+            return 1
+        fi
+    done
+}
+
+boost_console_bridge_smoke() {
+    cat > boost_console_bridge.cc <<'CPP'
+/** @file boost_console_bridge.cc
+ *  @brief Verify the native Boost and console_bridge development libraries.
+ */
+#include <boost/filesystem/path.hpp>
+#include <console_bridge/console.h>
+
+/** @brief Log a message and check Boost.Filesystem path handling. */
+int main() {
+    CONSOLE_BRIDGE_logInform("Boost and console_bridge smoke test");
+    return boost::filesystem::path("smoke/probe").filename().string() == "probe" ? 0 : 1;
+}
+CPP
+    g++ -std=c++17 boost_console_bridge.cc -o boost_console_bridge \
+        -lboost_filesystem -lconsole_bridge && ./boost_console_bridge
+}
+
 cross_cpp_smoke() {
     cmake -S . -B arm64 -G Ninja \
         -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake \
@@ -133,9 +170,11 @@ write_relu_model && write_cpp_probes || exit 1
 header "CPU inference and OpenCV"
 assert_cmd "Python OpenCV and ONNX Runtime run on CPU" python_vision_smoke
 assert_cmd "Native C++ OpenCV and ONNX Runtime link and run" native_cpp_smoke
+assert_cmd "OpenCV 4.9 and contrib libraries resolve the native .409 ABI" opencv_compat_smoke
 assert_cmd "CMake cross-links the ARM64 OpenCV and ONNX Runtime SDKs" cross_cpp_smoke
 
 header "Developer environment"
+assert_cmd "Native Boost and console_bridge link and run" boost_console_bridge_smoke
 assert_cmd_contains "Default user" luciole id -un
 assert_cmd "SSH defaults to key-only" test "${SSH_MODE}" = key-only
 assert_cmd_contains "Root SSH is disabled" "permitrootlogin no" sudo -n sshd -T -C user=root,host=localhost,addr=127.0.0.1
