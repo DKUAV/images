@@ -4,6 +4,12 @@ services:
     platform: linux/arm64
     environment:
       SSH_MODE: key-only
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      no_proxy: ""
     stdin_open: true
     tty: true
     restart: unless-stopped
@@ -11,10 +17,22 @@ services:
       - "127.0.0.1:8101:22"
     volumes:
       - ./work:/work
+      - ./configs/zsh_history:/root/.zsh_history
+      - ./configs/bash_history:/root/.bash_history
       - type: bind
         source: "${SSH_CONFIG_DIR:-./secret}"
         target: /root/.ssh
         read_only: true
         bind:
           create_host_path: false
+    configs:
+      - source: zsh-history
+        target: /root/.oh-my-zsh/custom/compose-history.zsh
     command: sleep infinity
+
+configs:
+  zsh-history:
+    content: |
+      # Rewrite the bind-mounted file in place and lock it across shells.
+      unsetopt HIST_SAVE_BY_COPY
+      setopt HIST_FCNTL_LOCK

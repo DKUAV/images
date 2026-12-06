@@ -12,7 +12,39 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+    hostname: luciole-tensorrt-dev
+    working_dir: /work
+    volumes:
+      - ./mount:/work
+      - ./.ssh:/home/luciole/.ssh
+      - ./configs/zsh_history:/home/luciole/.zsh_history
+      - ./configs/bash_history:/home/luciole/.bash_history
+    configs:
+      - source: zsh-history
+        target: /home/luciole/.oh-my-zsh/custom/compose-history.zsh
+    environment:
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      no_proxy: ""
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    restart: unless-stopped
+    command: sleep infinity
     stdin_open: true
     tty: true
     ports:
       - "2223:22"
+
+configs:
+  zsh-history:
+    content: |
+      # Rewrite the bind-mounted file in place and lock it across containers.
+      unsetopt HIST_SAVE_BY_COPY
+      setopt HIST_FCNTL_LOCK

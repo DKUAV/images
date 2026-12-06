@@ -20,6 +20,9 @@ image-kit build luciole-cross-dev
 要构建某一版的本地标签，可以在本目录运行 Compose。CANN 服务以 CPU 服务的构建结果为基础。
 
 ```bash
+mkdir -p mount configs
+install -d -m 700 .ssh
+(umask 077 && touch configs/zsh_history configs/bash_history)
 docker compose build cpu
 docker compose up -d cpu
 docker compose exec cpu zsh
@@ -29,7 +32,15 @@ docker compose up -d cann
 docker compose exec cann zsh
 ```
 
-连接前将公钥添加到运行中容器的 `/home/luciole/.ssh/authorized_keys`。`docker compose stop` 停止容器，`docker compose down` 还会移除容器的可写文件系统。在 WSLg 上可运行 `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d cpu`，也可选择 `cann` 服务。
+使用 Docker Compose 2.23.1 或更新版本。以下挂载需要对容器用户（UID 1000）可写，运行 `docker compose down` 后仍会保留。
+
+- `./mount` 是工作区，`docker compose exec` 从容器内的 `/work` 开始。
+- `./.ssh` 保存 SSH 配置。将公钥加入 `./.ssh/authorized_keys`，权限设为 `0600`。SSH 登录后位于 `/home/luciole`。
+- `./configs/zsh_history` 和 `./configs/bash_history` 分别挂载到容器内的 `~/.zsh_history` 和 `~/.bash_history`。首次启动前先用上面的 `touch` 准备文件，避免 Compose 将缺失的源路径创建为目录。
+
+使用代理时，在 `docker-compose.yml` 中填写默认留空的大小写代理变量。
+
+`cpu` 和 `cann` 共用工作区、SSH 配置和两个历史文件。运行 `docker compose stop` 可停止服务。在 WSLg 上可运行 `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d cpu`，也可选择 `cann` 服务。
 
 如果直接用 Docker 构建，在仓库根目录依次执行下面两条命令。第二条以 CPU tag 为基础。
 

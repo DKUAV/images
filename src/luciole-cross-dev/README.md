@@ -20,6 +20,9 @@ image-kit build luciole-cross-dev
 To build a single local channel, run Compose from this directory. The CANN service uses the CPU service as its build context.
 
 ```bash
+mkdir -p mount configs
+install -d -m 700 .ssh
+(umask 077 && touch configs/zsh_history configs/bash_history)
 docker compose build cpu
 docker compose up -d cpu
 docker compose exec cpu zsh
@@ -29,7 +32,15 @@ docker compose up -d cann
 docker compose exec cann zsh
 ```
 
-Add your public key to `/home/luciole/.ssh/authorized_keys` in the running container before connecting. `docker compose stop` stops the containers. `docker compose down` also discards their writable filesystems. For GUI forwarding on WSLg, use `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d cpu` or select the `cann` service.
+Use Docker Compose 2.23.1 or later. Give the container user (UID 1000) write access to the following host mounts. They persist after `docker compose down`.
+
+- `./mount` is the workspace. `docker compose exec` starts in `/work`.
+- `./.ssh` holds the SSH configuration. Add your public key to `./.ssh/authorized_keys` (mode `0600`). SSH sessions start in `/home/luciole`.
+- `./configs/zsh_history` and `./configs/bash_history` are mounted at `~/.zsh_history` and `~/.bash_history` in the container. Run the `touch` command above before the first start so Compose does not create directories at missing file paths.
+
+To use a proxy, fill in the empty upper- and lowercase proxy values in `docker-compose.yml`.
+
+The `cpu` and `cann` services share the workspace, SSH configuration and both history files. Use `docker compose stop` to stop the service. For GUI forwarding on WSLg, use `docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d cpu` or select the `cann` service.
 
 For direct Docker builds, run both commands from the repository root. The second command uses the CPU tag as its base.
 

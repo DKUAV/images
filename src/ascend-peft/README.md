@@ -44,8 +44,12 @@ export ASCEND_VISIBLE_DEVICES=0
 sudo install -d -o root -g root -m 0700 "$SSH_CONFIG_DIR"
 # Optional: add your public key to enable SSH login
 # sudo install -o root -g root -m 0600 "$HOME/.ssh/id_ed25519.pub" "$SSH_CONFIG_DIR/authorized_keys"
+mkdir -p src/ascend-peft/configs
+(umask 077 && touch src/ascend-peft/configs/{zsh_history,bash_history})
 docker compose -f src/ascend-peft/docker-compose.yml up -d
 ```
+
+Use Docker Compose 2.23.1 or later. Create the history files before the first start so Compose does not create directories at those paths. The container writes `/root/.zsh_history` and `/root/.bash_history` to `configs/zsh_history` and `configs/bash_history` in this image directory. To use a proxy, fill in the empty upper- and lowercase proxy variables in `docker-compose.yml`.
 
 ## What's Included
 

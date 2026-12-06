@@ -17,3 +17,7 @@ build-metadata*.json
 digests/
 src/luciole-ascend/mount/
 src/ascend-peft/mount/
+src/luciole-*-dev/mount/
+src/luciole-*-dev/.ssh/
+src/*/configs/zsh_history
+src/*/configs/bash_history

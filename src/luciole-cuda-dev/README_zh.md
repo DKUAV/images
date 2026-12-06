@@ -26,11 +26,23 @@ docker run --rm -it --gpus all ghcr.io/dkuav/luciole-cuda-dev:pytorch26.06-py3
 
 ```bash
 cd src/luciole-cuda-dev
+mkdir -p mount configs
+install -d -m 700 .ssh
+(umask 077 && touch configs/zsh_history configs/bash_history)
 docker compose up -d
 # 在 WSLg / X11 宿主机上叠加 GUI overlay：
 # docker compose -f docker-compose.yml -f docker-compose.wslg.yml up -d
 docker compose exec -T app python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name(0))'
+docker compose exec app zsh
 ```
+
+使用 Docker Compose 2.23.1 或更新版本。以下挂载需要对容器用户（UID 1000）可写，运行 `docker compose down` 后仍会保留。
+
+- `./mount` 是工作区，`docker compose exec` 从容器内的 `/work` 开始。
+- `./.ssh` 保存 SSH 配置。将公钥加入 `./.ssh/authorized_keys`，权限设为 `0600`。SSH 登录后位于 `/home/luciole`。
+- `./configs/zsh_history` 和 `./configs/bash_history` 分别挂载到容器内的 `~/.zsh_history` 和 `~/.bash_history`。首次启动前先用上面的 `touch` 准备文件，避免 Compose 将缺失的源路径创建为目录。
+
+使用代理时，在 `docker-compose.yml` 中填写默认留空的大小写代理变量。CUDA dev 使用宿主机 IPC，供多进程训练使用。
 
 ## 内置内容
 

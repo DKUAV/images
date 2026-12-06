@@ -46,11 +46,15 @@ sudo install -d -m 0700 src/luciole-ascend/secret
 sudo install -m 0600 ~/.ssh/id_ed25519.pub src/luciole-ascend/secret/authorized_keys
 # 可选：宿主机不足 8 张 NPU 或只需部分卡时覆盖设备列表
 # export ASCEND_VISIBLE_DEVICES=0,1
+mkdir -p src/luciole-ascend/configs
+(umask 077 && touch src/luciole-ascend/configs/{zsh_history,bash_history})
 docker compose -f src/luciole-ascend/docker-compose.yml pull
 docker compose -f src/luciole-ascend/docker-compose.yml up -d
 docker compose -f src/luciole-ascend/docker-compose.yml exec app npu-smi info
 docker compose -f src/luciole-ascend/docker-compose.yml exec app zsh
 ```
+
+使用 Docker Compose 2.23.1 或更新版本。首次启动前准备好历史文件，避免 Compose 将缺失的源路径创建为目录。容器内的 `/root/.zsh_history` 和 `/root/.bash_history` 会分别写到本镜像目录的 `configs/zsh_history` 和 `configs/bash_history`。需要代理时，在 `docker-compose.yml` 中填写默认留空的大小写代理变量。
 
 > **SSH 与权限提示：** `src/luciole-ascend/secret/` 与 `authorized_keys` 必须归属 `root`，权限分别为 `0700` 和 `0600`。服务端主机密钥位于 `/etc/ssh/ssh_host_*`（不在该挂载目录内）。若需开启 root 密码登录，须设置 `SSH_MODE=password` 并挂载非空 `SSH_PASSWORD_FILE`。仅在可信网络暴露 22 端口。
 
