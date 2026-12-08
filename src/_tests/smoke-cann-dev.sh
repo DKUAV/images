@@ -9,11 +9,12 @@ compile_310b() {
 }
 
 cross_link_acl() {
-    cmake -S . -B arm64 -G Ninja \
-        -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake \
-        -DCMAKE_SKIP_RPATH=ON && cmake --build arm64 &&
-        readelf -h arm64/acl-arm64 | grep 'Machine:.*AArch64' &&
-        readelf -d arm64/acl-arm64 | grep 'Shared library:.*libascendcl.so'
+    local build_dir="$1" toolchain_file="$2" cann_root="$3"
+    cmake -S . -B "$build_dir" -G Ninja \
+        "-DCMAKE_TOOLCHAIN_FILE=$toolchain_file" "-DCANN_ROOT=$cann_root" \
+        -DCMAKE_SKIP_RPATH=ON && cmake --build "$build_dir" &&
+        readelf -h "$build_dir/acl-arm64" | grep 'Machine:.*AArch64' &&
+        readelf -d "$build_dir/acl-arm64" | grep 'Shared library:.*libascendcl.so'
 }
 
 work_dir=$(mktemp -d) || exit 1
@@ -33,20 +34,25 @@ cat > CMakeLists.txt <<'CMAKE'
 # =============================================================================
 # CMakeLists.txt
 # Link an ARM64 program against the AscendCL SDK
-# Usage: cmake -S . -B arm64 -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake
+# Usage: cmake -S . -B arm64 -DCANN_ROOT=/usr/local/Ascend/cann
+#          -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake
 # =============================================================================
 cmake_minimum_required(VERSION 3.16)
 project(ascendcl_arm64_probe LANGUAGES CXX)
 
 add_executable(acl-arm64 acl.cc)
-target_include_directories(acl-arm64 PRIVATE /usr/local/Ascend/cann/include)
-target_link_libraries(acl-arm64 PRIVATE /usr/local/Ascend/cann/devlib/aarch64/libascendcl.so)
+target_include_directories(acl-arm64 PRIVATE "${CANN_ROOT}/include")
+target_link_libraries(acl-arm64 PRIVATE "${CANN_ROOT}/devlib/aarch64/libascendcl.so")
 CMAKE
 
 header "CANN 8.5.0 compilation"
 assert_cmd_contains "CANN release" cann-8.5.0 readlink -f /usr/local/Ascend/cann
 assert_cmd "ATC creates a ReLU OM for Ascend310B4" compile_310b
-assert_cmd "CMake cross-links an ARM64 AscendCL application" cross_link_acl
+assert_cmd "CMake cross-links an ARM64 AscendCL application" cross_link_acl \
+    arm64 /opt/toolchains/aarch64-linux-gnu.cmake /usr/local/Ascend/cann
+assert_cmd "Bionic GCC cross-links against the AscendCL stub in its sysroot" cross_link_acl \
+    bionic /opt/cross/targets/ascend310b4.cmake \
+    /opt/cross/sysroots/ubuntu18.04-aarch64/usr/local/Ascend/cann
 assert_cmd "ATC Python dependencies resolve consistently" /opt/cann-python/bin/python -m pip check
 assert_cmd_contains "Developer Python remains active after ATC" /opt/dev/bin/python3 command -v python3
 

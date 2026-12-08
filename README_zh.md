@@ -36,7 +36,7 @@ graph TD
 
 ### 交叉编译开发环境（`linux/amd64`）
 
-[luciole-cross-dev](src/luciole-cross-dev/README_zh.md) 从同一构建图发布两个 tag。`cpu-ubuntu20.04` 包含完整开发环境、CPU 版 ONNX Runtime、x86 OpenCV，以及内置的 ARM64 OpenCV 和 ONNX Runtime C++ SDK。`cann8.5.0-310b-ubuntu20.04` 继承 CPU 版，增加 CANN 8.5.0 x86 ATC、310B 算子和 ARM64 AscendCL 链接文件。两版烟测均必须通过。
+[luciole-cross-dev](src/luciole-cross-dev/README_zh.md) 从同一构建图发布两个 tag。`cpu-ubuntu20.04` 包含开发环境、CPU 版 ONNX Runtime、x86 OpenCV 和 Focal ARM64 SDK。两版还提供 Bionic ARM64 SDK，包含 GCC 8.4 和 7.5，以及共用的 glibc 2.27 sysroot、OpenCV 和 GoogleTest。`cann8.5.0-310b-ubuntu20.04` 继承 CPU 版，增加 CANN 8.5.0 x86 ATC、310B 算子和 ARM64 AscendCL 链接文件。两版烟测均必须通过。
 
 ### 昇腾 Ascend 系列（`linux/arm64`）
 

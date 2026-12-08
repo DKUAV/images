@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exercise CPU inference, native libraries, cross-built OpenCV, and devshell over SSH.
+# Exercise CPU inference, native libraries, ARM64 SDKs, and devshell over SSH.
 
 source "$(dirname "${BASH_SOURCE[0]}")/cpu-dev-onnx.sh" || exit 1
 
@@ -74,10 +74,23 @@ int main() {
     return !decoded.empty() && cv::countNonZero(gray != decoded) == 0 ? 0 : 1;
 }
 CPP
+    cat > gtest_probe.cc <<'CPP'
+/** @file gtest_probe.cc
+ *  @brief Verify the cross-compiled GoogleTest library and test entry point.
+ */
+#include <filesystem>
+
+#include <gtest/gtest.h>
+
+/** @brief Register a test that requires the GoogleTest implementation. */
+TEST(Arm64Sdk, LinksGoogleTest) {
+    EXPECT_EQ(std::filesystem::path("sdk/probe").filename().string(), "probe");
+}
+CPP
     cat > CMakeLists.txt <<'CMAKE'
 # =============================================================================
 # CMakeLists.txt
-# Build sample programs against the installed ONNX Runtime and OpenCV C++ SDKs
+# Build sample programs against the installed C++ SDKs
 # Usage: cmake -S . -B native -G Ninja
 # =============================================================================
 cmake_minimum_required(VERSION 3.16)
@@ -96,6 +109,19 @@ target_link_libraries(inference PRIVATE "${onnxruntime_sdk}/lib/libonnxruntime.s
 
 add_executable(vision vision.cc)
 target_link_libraries(vision PRIVATE opencv_core opencv_imgproc opencv_imgcodecs)
+
+# Resolve and link the ARM64 GoogleTest package through the toolchain
+if(CMAKE_CROSSCOMPILING)
+  find_package(GTest CONFIG REQUIRED)
+  file(WRITE "${CMAKE_BINARY_DIR}/gtest-config.txt" "${GTest_CONFIG}\n")
+  add_executable(gtest_probe gtest_probe.cc)
+  target_compile_features(gtest_probe PRIVATE cxx_std_17)
+  target_link_libraries(gtest_probe PRIVATE GTest::gtest_main)
+  if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+    target_link_libraries(gtest_probe PRIVATE stdc++fs)
+    target_link_options(gtest_probe PRIVATE "-Wl,-Map,${CMAKE_BINARY_DIR}/gtest_probe.map")
+  endif()
+endif()
 CMAKE
 }
 
@@ -146,11 +172,56 @@ cross_cpp_smoke() {
     cmake -S . -B arm64 -G Ninja \
         -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake \
         -DCMAKE_SKIP_RPATH=ON &&
-        grep '^/opt/opencv/aarch64/' arm64/opencv-config.txt && cmake --build arm64 &&
+        grep '^/opt/opencv/aarch64/' arm64/opencv-config.txt &&
+        grep '^/opt/gtest/aarch64/' arm64/gtest-config.txt && cmake --build arm64 &&
         readelf -h arm64/inference | grep 'Machine:.*AArch64' &&
         readelf -h arm64/vision | grep 'Machine:.*AArch64' &&
+        readelf -h arm64/gtest_probe | grep 'Machine:.*AArch64' &&
         readelf -d arm64/inference | grep 'Shared library:.*libonnxruntime.so' &&
         readelf -d arm64/vision | grep 'Shared library:.*libopencv_core.so'
+}
+
+bionic_elf_abi() {
+    local binary versions required_glibc required_libstdcxx
+    for binary in "$@"; do
+        readelf -h "$binary" | grep 'Machine:.*AArch64' || return 1
+        versions=$(readelf --version-info "$binary") || return 1
+        required_glibc=$(awk '/Name: GLIBC_[0-9]/ {print $3}' <<< "$versions" | sort -V | tail -n1)
+        required_libstdcxx=$(awk '/Name: GLIBCXX_[0-9]/ {print $3}' <<< "$versions" | sort -V | tail -n1)
+        if [[ $(printf '%s\n' "$required_glibc" GLIBC_2.27 | sort -V | tail -n1) != GLIBC_2.27 ||
+              $(printf '%s\n' "$required_libstdcxx" GLIBCXX_3.4.25 | sort -V | tail -n1) != GLIBCXX_3.4.25 ]]; then
+            printf '%s requires %s / %s\n' "$binary" "$required_glibc" "$required_libstdcxx" >&2
+            return 1
+        fi
+    done
+}
+
+bionic_cpp_smoke() {
+    local sysroot=/opt/cross/sysroots/ubuntu18.04-aarch64
+    local compiler=/opt/cross/toolchains/aarch64-linux-gnu/bin/aarch64-linux-gnu-g++
+    test "$("$compiler" -dumpfullversion)" = 8.4.0 &&
+        cmake -S . -B bionic -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ascend310b4.cmake \
+            -DCMAKE_SKIP_RPATH=ON &&
+        grep -F "$sysroot/opt/third_party/opencv/" bionic/opencv-config.txt &&
+        grep -F "$sysroot/opt/third_party/googletest/" bionic/gtest-config.txt &&
+        cmake --build bionic --target vision gtest_probe &&
+        grep -E "LOAD $sysroot/.*/libc[.]so[.]6" bionic/gtest_probe.map &&
+        bionic_elf_abi bionic/vision bionic/gtest_probe "$sysroot"/opt/third_party/opencv/lib/libopencv_*.so.4.2.0
+}
+
+bionic_gcc7_smoke() {
+    local sysroot=/opt/cross/sysroots/ubuntu18.04-aarch64
+    local compiler=/opt/cross/toolchains/aarch64-linux-gnu-gcc7/bin/aarch64-linux-gnu-g++
+    local link_map=$PWD/bionic-gcc7/vision.map
+    test "$("$compiler" -dumpfullversion)" = 7.5.0 &&
+        cmake -S . -B bionic-gcc7 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake \
+            -DCMAKE_SKIP_RPATH=ON "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map,$link_map" &&
+        grep -F "$sysroot/opt/third_party/opencv/" bionic-gcc7/opencv-config.txt &&
+        cmake --build bionic-gcc7 --target vision &&
+        grep -E "LOAD $sysroot/.*/libc[.]so[.]6" "$link_map" &&
+        bionic_elf_abi bionic-gcc7/vision
 }
 
 ssh_smoke() {
@@ -171,7 +242,9 @@ header "CPU inference and OpenCV"
 assert_cmd "Python OpenCV and ONNX Runtime run on CPU" python_vision_smoke
 assert_cmd "Native C++ OpenCV and ONNX Runtime link and run" native_cpp_smoke
 assert_cmd "OpenCV 4.9 and contrib libraries resolve the native .409 ABI" opencv_compat_smoke
-assert_cmd "CMake cross-links the ARM64 OpenCV and ONNX Runtime SDKs" cross_cpp_smoke
+assert_cmd "CMake cross-links ARM64 GoogleTest, OpenCV, and ONNX Runtime" cross_cpp_smoke
+assert_cmd "Bionic GCC 8.4 links AArch64 probes against Bionic OpenCV, GoogleTest, and glibc" bionic_cpp_smoke
+assert_cmd "Bionic GCC 7.5 links AArch64 OpenCV against the shared Bionic sysroot" bionic_gcc7_smoke
 
 header "Developer environment"
 assert_cmd "Native Boost and console_bridge link and run" boost_console_bridge_smoke

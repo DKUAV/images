@@ -10,7 +10,7 @@ Both variants also provide OpenCV 4.9.0 x86_64 shared libraries under `/opt/open
 
 | GHCR tag | Contents | Compose service | Host SSH port |
 | --- | --- | --- | --- |
-| `cpu-ubuntu20.04` | CPU development tools and ARM64 OpenCV and ONNX Runtime C++ SDKs | `cpu` | `2224` |
+| `cpu-ubuntu20.04` | CPU development tools and ARM64 OpenCV, ONNX Runtime, and GoogleTest C++ SDKs | `cpu` | `2224` |
 | `cann8.5.0-310b-ubuntu20.04` | CPU variant plus CANN 8.5.0 x86 ATC, 310B operators, and ARM64 AscendCL linker inputs | `cann` | `2225` |
 
 ## Build and start
@@ -68,9 +68,55 @@ readelf -h build-arm64/your-app
 
 `find_package(OpenCV CONFIG REQUIRED)` finds the bundled OpenCV 4.2.0 ARM64 C++ SDK under `/opt/opencv/aarch64`. It provides CPU image processing, codecs, calibration, DNN, and other computer vision modules for headless applications. ARM64 Python bindings and GUI, FFmpeg, GStreamer, and V4L backends can come from a project's own SDK. The x86 Python and desktop C++ OpenCV packages are installed independently.
 
+With the ARM64 toolchain above, `find_package(GTest CONFIG REQUIRED)` finds GoogleTest 1.10.0 under `/opt/gtest/aarch64`. Link ARM64 test executables to `GTest::gtest_main` and run them on the target board. For a custom toolchain, pass `-DGTest_DIR=/opt/gtest/aarch64/lib/cmake/GTest`. Native development uses Ubuntu's x86_64 `libgtest-dev` and `libgmock-dev` packages.
+
 For CPU inference, include `/opt/onnxruntime/aarch64/include` and link `/opt/onnxruntime/aarch64/lib/libonnxruntime.so`. Use the corresponding `/opt/onnxruntime/x86_64` paths for native C++. Ship the matching ARM64 shared libraries with the application or install them on the board. Disable the build-container RPATH for deployment. Set `CMAKE_SYSROOT` and `OpenCV_DIR` explicitly when compiling against a board SDK. Deploy on a board with compatible `glibc` and `libstdc++` and test the resulting binary there.
 
 For AscendCL, use the `cann` variant. Include `/usr/local/Ascend/cann/include` and link the stub at `/usr/local/Ascend/cann/devlib/aarch64/libascendcl.so`. Disable the build-container RPATH for deployment and resolve the real library from the board's runtime. [CANN cross-compilation guide](https://www.hiascend.com/doc_center/source/en/canncommercial/850/softwareinst/instg/instg_0055.html)
+
+## Cross-compile for Ubuntu 18.04 ARM64
+
+Both variants include a Bionic SDK assembled from Ubuntu packages. GCC and G++ 8.4 and 7.5 each have their own toolchain directory with binutils. They share the ARM64 glibc 2.27 sysroot, which contains OpenCV 4.2.0 and GoogleTest 1.10.0 built with GCC 8.4. Select a toolchain when configuring a fresh build directory.
+
+```bash
+cmake -S . -B build-bionic -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ascend310b4.cmake
+cmake --build build-bionic
+```
+
+Use `ascend310b4.cmake` for GCC 8.4 and projects using C++17 `std::filesystem`, such as `tensor_infer`. Link `stdc++fs` with GCC 8 if the project does not already do so. For a project requiring GCC 7.5, set `CMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake` in a separate build directory. Both target files select the compiler, set `CMAKE_SYSROOT`, and locate the SDK packages. For CPU inference on Bionic, choose an ONNX Runtime build whose ARM64 dependencies match the target system.
+
+The packaged sysroot contains Bionic ARM64 runtime and development files in their package paths. For a board-specific sysroot, use the board's root filesystem and matching development SDK, keep installed paths, and pass the resulting directory as `CMAKE_SYSROOT`. Identify additional sysroots by board OS version and architecture, and include the vendor SDK version when it affects compatibility.
+
+```text
+/opt/cross/
+├── toolchains/                       # Cross-compilers that run on the build host
+│   ├── aarch64-linux-gnu/             # Bionic GCC and G++ 8.4, binutils, support files
+│   └── aarch64-linux-gnu-gcc7/        # Bionic GCC and G++ 7.5, binutils, support files
+├── targets/                          # CMake toolchain files selected at configure time
+│   ├── ascend310b4.cmake              # GCC 8.4 for Ascend310B4
+│   ├── ubuntu18.04-aarch64-gcc7.cmake # GCC 7.5 for Ubuntu 18.04 ARM64
+│   └── bionic-aarch64.cmake           # Shared sysroot and package search settings
+└── sysroots/                         # Target filesystems used for compiling and linking
+    └── ubuntu18.04-aarch64/          # Sysroot matching the Ubuntu 18.04 ARM64 board
+        ├── lib/                      # Board layout for the loader and system libraries
+        ├── usr/                      # System files and local installations
+        │   ├── include/              # System headers
+        │   ├── lib/                  # System libraries and linker inputs
+        │   └── local/Ascend/cann/    # Included in the CANN variant
+        │       ├── include/          # AscendCL headers
+        │       └── devlib/aarch64/   # ARM64 AscendCL linker stub
+        └── opt/                      # Additional SDK dependencies at their install paths
+            └── third_party/          # Example prefix for SDK-built dependencies
+                ├── opencv/           # Headers, libraries, and CMake package files
+                └── googletest/       # Headers, static libraries, and CMake files for tests
+```
+
+The CANN variant stages the matching AscendCL headers and ARM64 linker stub under `/usr/local/Ascend/cann` in the Bionic sysroot. For a project that takes explicit AscendCL paths, use the sysroot's `include/` and `devlib/aarch64/libascendcl.so` under that prefix. Run the application with the CANN runtime installed on the board. [CANN installation guide](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0008.html)
+
+OpenCV and GoogleTest use the prefix of the selected target package. Preserve the distribution package layout when it supplies the dependency. For dependencies built for the SDK, choose an install prefix inside the sysroot, such as `/usr/local` or the per-package paths under `/opt/third_party` shown above. Configure the target CMake file to find the packages at their actual install locations.
+
+For internal SDKs, build a derived image from a digest-pinned public image. Keep the vendor's x86_64 tools at their original container path, such as `/opt/<vendor>`. The same path under a sysroot resolves to `/opt/cross/sysroots/<board-os-version>-aarch64/opt/<vendor>` in the container. Point the target CMake file at the ARM64 package paths explicitly when the vendor's configuration uses absolute paths. If two vendor installers require the same container path, use a separate derived image for each.
 
 ## Convert an ONNX model for a 310B board
 
@@ -84,4 +130,4 @@ atc --model=model.onnx --framework=5 --output=model-310b --soc_version="$SOC"
 
 For models with dynamic inputs, provide the input shape or the applicable ATC dynamic-shape options. Deploy the OM with the CANN runtime, driver and firmware compatible with the selected SoC. [ATC SoC options](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0036.html)
 
-Both variants require smoke tests for SSH, developer tools, native Boost and console_bridge, CPU OpenCV and ONNX Runtime, loading the OpenCV `.409` libraries, and ARM64 SDK linking. The CANN variant also requires ATC conversion for `Ascend310B4` and ARM64 AscendCL linking. Run the ARM64 application and OM on the target board for deployment acceptance.
+Both variants require smoke tests for SSH, developer tools, native libraries and CPU inference, and the Focal ARM64 SDK. The Bionic smoke cross-links OpenCV and GoogleTest with GCC 8.4 and OpenCV with GCC 7.5, checking the linked glibc path and ELF requirements for glibc and libstdc++. The CANN variant also requires ATC conversion for `Ascend310B4` and AscendCL linking with the Focal and Bionic GCC 8.4 toolchains. Run the ARM64 application and OM on the target board for deployment acceptance.

@@ -10,7 +10,7 @@
 
 | GHCR tag | 内容 | Compose 服务 | 主机 SSH 端口 |
 | --- | --- | --- | --- |
-| `cpu-ubuntu20.04` | CPU 开发工具及 ARM64 OpenCV、ONNX Runtime C++ SDK | `cpu` | `2224` |
+| `cpu-ubuntu20.04` | CPU 开发工具及 ARM64 OpenCV、ONNX Runtime 和 GoogleTest C++ SDK | `cpu` | `2224` |
 | `cann8.5.0-310b-ubuntu20.04` | CPU 版，加上 CANN 8.5.0 x86 ATC、310B 算子和 ARM64 AscendCL 链接文件 | `cann` | `2225` |
 
 ## 构建与启动
@@ -68,9 +68,55 @@ readelf -h build-arm64/your-app
 
 `find_package(OpenCV CONFIG REQUIRED)` 会找到 `/opt/opencv/aarch64` 内置的 ARM64 OpenCV 4.2.0 C++ SDK。它面向无桌面环境的 CPU 图像处理，提供图像编解码、标定、DNN 等模块。ARM64 Python 绑定以及 GUI、FFmpeg、GStreamer 和 V4L 后端可由项目自己的 SDK 提供。x86 的 Python 和桌面 C++ OpenCV 各自安装。
 
+使用上述 ARM64 工具链时，`find_package(GTest CONFIG REQUIRED)` 会找到 `/opt/gtest/aarch64` 内置的 GoogleTest 1.10.0。将 ARM64 测试程序链接到 `GTest::gtest_main`，然后在目标板运行。使用自定义工具链时，可传入 `-DGTest_DIR=/opt/gtest/aarch64/lib/cmake/GTest`。原生开发使用 Ubuntu 的 x86_64 `libgtest-dev` 和 `libgmock-dev` 包。
+
 ARM64 CPU 推理使用 `/opt/onnxruntime/aarch64/include` 和 `/opt/onnxruntime/aarch64/lib/libonnxruntime.so`。x86 C++ 使用对应的 `/opt/onnxruntime/x86_64`。部署时随应用分发对应的 ARM64 动态库，或在板端安装它们，并关闭指向构建容器路径的 RPATH。使用板端 SDK 时可显式指定 `CMAKE_SYSROOT` 和 `OpenCV_DIR`。最终在 `glibc` 和 `libstdc++` 兼容的目标板上运行验收。
 
 AscendCL 应用使用 `cann` 版，包含 `/usr/local/Ascend/cann/include` 中的头文件和 `/usr/local/Ascend/cann/devlib/aarch64/libascendcl.so` 链接桩。部署时关闭指向构建容器路径的 RPATH，由板端 CANN Runtime 提供真正的库。 [CANN 交叉编译指南](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0055.html)
+
+## Ubuntu 18.04 ARM64 交叉编译
+
+两版均提供从 Ubuntu 软件包组装的 Bionic SDK。GCC 和 G++ 8.4、7.5 各有独立的工具链目录和 binutils，共用 ARM64 glibc 2.27 sysroot。sysroot 内的 OpenCV 4.2.0 和 GoogleTest 1.10.0 用 GCC 8.4 构建。在新建的构建目录中选择工具链。
+
+```bash
+cmake -S . -B build-bionic -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ascend310b4.cmake
+cmake --build build-bionic
+```
+
+`ascend310b4.cmake` 选择 GCC 8.4，适用于 `tensor_infer` 等使用 C++17 `std::filesystem` 的项目。用 GCC 8 时，项目需要链接 `stdc++fs`。需要 GCC 7.5 的项目可在独立构建目录中指定 `CMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake`。两份目标文件都会选择编译器、设置 `CMAKE_SYSROOT` 并查找 SDK 内的包。面向 Bionic 的 CPU 推理应使用 ARM64 运行依赖与板端匹配的 ONNX Runtime。
+
+内置 sysroot 按软件包的路径放置 Bionic ARM64 运行库和开发文件。需要板卡专用 sysroot 时，使用该板的根文件系统和配套开发 SDK，保留实际安装路径，并将组装后的目录传给 `CMAKE_SYSROOT`。新增 sysroot 时用板端操作系统版本和架构命名，厂商 SDK 版本影响兼容性时也纳入标识。
+
+```text
+/opt/cross/
+├── toolchains/                       # 在构建机上运行的交叉编译工具
+│   ├── aarch64-linux-gnu/             # Bionic 的 GCC、G++ 8.4、binutils 及配套文件
+│   └── aarch64-linux-gnu-gcc7/        # Bionic 的 GCC、G++ 7.5、binutils 及配套文件
+├── targets/                          # CMake 配置时选用的工具链文件
+│   ├── ascend310b4.cmake              # 310B4 使用 GCC 8.4
+│   ├── ubuntu18.04-aarch64-gcc7.cmake # Ubuntu 18.04 ARM64 使用 GCC 7.5
+│   └── bionic-aarch64.cmake           # 共用的 sysroot 和依赖搜索设置
+└── sysroots/                         # 编译和链接使用的目标根文件系统
+    └── ubuntu18.04-aarch64/          # 与 Ubuntu 18.04 ARM64 板端匹配的 sysroot
+        ├── lib/                      # 按板端布局放置动态加载器和系统库
+        ├── usr/                      # 系统文件和本地安装的软件
+        │   ├── include/              # 系统头文件
+        │   ├── lib/                  # 系统库和链接所需文件
+        │   └── local/Ascend/cann/    # CANN 变体提供
+        │       ├── include/          # AscendCL 头文件
+        │       └── devlib/aarch64/   # ARM64 AscendCL 链接桩
+        └── opt/                      # 按安装路径放置 SDK 附加依赖
+            └── third_party/          # SDK 自建依赖的示例前缀
+                ├── opencv/           # 头文件、库和 CMake 包配置
+                └── googletest/       # 单测用头文件、静态库和 CMake 包配置
+```
+
+CANN 变体将配套的 AscendCL 头文件和 ARM64 链接桩放到 Bionic sysroot 内的 `/usr/local/Ascend/cann`。项目需要显式指定 AscendCL 路径时，使用 sysroot 在该前缀下的 `include/` 和 `devlib/aarch64/libascendcl.so`。上板运行使用板端安装的 CANN Runtime。[CANN 安装指南](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0008.html)
+
+OpenCV 和 GoogleTest 的位置取决于所用目标包。依赖由发行版提供时，保留其原安装路径。为 SDK 自行编译的依赖可以安装到 sysroot 内的 `/usr/local`，也可以像上图一样在 `/opt/third_party` 下为每个包指定前缀。目标 CMake 文件按实际安装位置查找这些包。
+
+内网 SDK 通过派生镜像安装，基础镜像用 digest 固定。厂商的 x86_64 工具沿用容器内的原安装路径，例如 `/opt/<vendor>`。sysroot 下的同名路径在容器内对应 `/opt/cross/sysroots/<board-os-version>-aarch64/opt/<vendor>`。厂商配置使用绝对路径时，在目标 CMake 文件中显式指定 ARM64 包路径。若两套安装器要求占用同一个容器路径，可以各用一个派生镜像。
 
 ## 将 ONNX 转换为 310B 板卡的 OM
 
@@ -84,4 +130,4 @@ atc --model=model.onnx --framework=5 --output=model-310b --soc_version="$SOC"
 
 动态输入可提供输入形状或相应的 ATC 动态形状参数。生成的 OM 应配合与目标 SoC 兼容的 CANN Runtime、驱动与固件使用。 [ATC SoC 参数](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0036.html)
 
-两版必过烟测均覆盖 SSH、开发工具、x86_64 Boost 和 console_bridge、CPU OpenCV 和 ONNX Runtime、OpenCV `.409` 动态库加载，以及两套 ARM64 SDK 的交叉链接。CANN 版还实际生成 `Ascend310B4` OM 并交叉链接 ARM64 AscendCL。部署验收要在实际目标板运行 ARM64 应用和 OM。
+两版必过烟测均覆盖 SSH、开发工具、原生库及 CPU 推理和 Focal ARM64 SDK。Bionic 烟测用 GCC 8.4 交叉链接 OpenCV 和 GoogleTest，用 GCC 7.5 交叉链接 OpenCV，并检查链接时使用的 glibc 路径和 ELF 对 glibc、libstdc++ 的版本要求。CANN 版还验证生成 `Ascend310B4` OM，并用 Focal 和 Bionic GCC 8.4 工具链交叉链接 AscendCL。部署验收要在实际目标板运行 ARM64 应用和 OM。

@@ -36,7 +36,7 @@ graph TD
 
 ### Cross-Compilation Development (`linux/amd64`)
 
-[luciole-cross-dev](src/luciole-cross-dev/README.md) publishes two tags from one build graph. `cpu-ubuntu20.04` provides the full developer environment, CPU ONNX Runtime, native OpenCV, and bundled ARM64 OpenCV and ONNX Runtime C++ SDKs. `cann8.5.0-310b-ubuntu20.04` inherits the CPU variant and adds CANN 8.5.0 x86 ATC, 310B operators, and ARM64 AscendCL linker inputs. Both variants require smoke tests.
+[luciole-cross-dev](src/luciole-cross-dev/README.md) publishes two tags from one build graph. `cpu-ubuntu20.04` provides the developer environment, CPU ONNX Runtime, native OpenCV, and the Focal ARM64 SDK. Both variants also include a Bionic ARM64 SDK with GCC 8.4 and 7.5, a shared glibc 2.27 sysroot, OpenCV, and GoogleTest. `cann8.5.0-310b-ubuntu20.04` inherits the CPU variant and adds CANN 8.5.0 x86 ATC, 310B operators, and ARM64 AscendCL linker inputs. Both variants require smoke tests.
 
 ### Ascend Family (`linux/arm64`)
 

@@ -15,6 +15,31 @@ ADD --checksum=sha256:ddf76f9dffd322c7c3cb1f721d0887f62d747b82059342213138dc190f
 ADD --checksum=sha256:8952c45a73b75676c522dd574229f563e43c271ae1d5bbbd26f8e2b6bc1a4dae \
     https://codeload.github.com/opencv/opencv_contrib/tar.gz/refs/tags/4.9.0 /opencv-contrib-4.9.0.tar.gz
 
+FROM scratch AS gtest-sources
+ADD --checksum=sha256:9dc9157a9a1551ec7a7e43daea9a694a0bb5fb8bec81235d8a1e6ef64c716dcb \
+    https://codeload.github.com/google/googletest/tar.gz/refs/tags/release-1.10.0 /googletest.tar.gz
+
+FROM ubuntu:18.04@sha256:152dc042452c496007f07ca9127571cb9c29697f42acbfad72324b2bb2e43c98 AS bionic-base
+
+FROM bionic-base AS bionic-packages
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates binutils-aarch64-linux-gnu gcc-8-aarch64-linux-gnu g++-8-aarch64-linux-gnu
+COPY --chmod=0755 src/luciole-cross-dev/assemble-bionic-sdk.sh /tmp/assemble-bionic-sdk.sh
+RUN /tmp/assemble-bionic-sdk.sh 8 /opt/cross/toolchains/aarch64-linux-gnu \
+    /opt/cross/sysroots/ubuntu18.04-aarch64
+COPY --chmod=0755 src/luciole-cross-dev/bionic-tool.sh /opt/cross/toolchains/aarch64-linux-gnu/bin/aarch64-linux-gnu-gcc
+COPY src/luciole-cross-dev/bionic-aarch64.cmake /opt/cross/targets/bionic-aarch64.cmake
+COPY src/luciole-cross-dev/ascend310b4.cmake /opt/cross/targets/ascend310b4.cmake
+
+FROM bionic-base AS bionic-gcc7-packages
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        binutils-aarch64-linux-gnu gcc-7-aarch64-linux-gnu=7.5.0-3ubuntu1~18.04cross1 \
+        g++-7-aarch64-linux-gnu=7.5.0-3ubuntu1~18.04cross1
+COPY --chmod=0755 src/luciole-cross-dev/assemble-bionic-sdk.sh /tmp/assemble-bionic-sdk.sh
+RUN /tmp/assemble-bionic-sdk.sh 7 /opt/cross/toolchains/aarch64-linux-gnu-gcc7
+COPY --chmod=0755 src/luciole-cross-dev/bionic-tool.sh /opt/cross/toolchains/aarch64-linux-gnu-gcc7/bin/aarch64-linux-gnu-gcc
+COPY src/luciole-cross-dev/ubuntu18.04-aarch64-gcc7.cmake /opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake
+
 FROM ${BASE_IMAGE} AS system
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=en_US.UTF-8 LANGUAGE=en_US:en \
@@ -39,12 +64,31 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY src/luciole-cross-dev/aarch64-linux-gnu.cmake /opt/toolchains/aarch64-linux-gnu.cmake
 
-FROM cross-tools AS opencv-arm64
+FROM cross-tools AS sdk-tools
 RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build \
     && rm -rf /var/lib/apt/lists/*
+
+FROM sdk-tools AS opencv-arm64
 COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
 RUN --network=none --mount=type=bind,from=sources,source=/opencv.tar.gz,target=/tmp/opencv.tar.gz \
     /tmp/build-opencv-arm64.sh
+
+FROM sdk-tools AS gtest-arm64
+COPY --chmod=0755 src/luciole-cross-dev/build-gtest-arm64.sh /tmp/build-gtest-arm64.sh
+RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.gz,target=/tmp/googletest.tar.gz \
+    /tmp/build-gtest-arm64.sh
+
+FROM sdk-tools AS bionic-sdk
+COPY --from=bionic-packages /opt/cross/ /opt/cross/
+COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
+RUN --network=none --mount=type=bind,from=sources,source=/opencv.tar.gz,target=/tmp/opencv.tar.gz \
+    DESTDIR=/opt/cross/sysroots/ubuntu18.04-aarch64 /tmp/build-opencv-arm64.sh \
+        /opt/cross/targets/ascend310b4.cmake /opt/third_party/opencv
+COPY --chmod=0755 src/luciole-cross-dev/build-gtest-arm64.sh /tmp/build-gtest-arm64.sh
+RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.gz,target=/tmp/googletest.tar.gz \
+    DESTDIR=/opt/cross/sysroots/ubuntu18.04-aarch64 /tmp/build-gtest-arm64.sh \
+        /opt/cross/targets/ascend310b4.cmake /opt/third_party/googletest
+COPY --from=bionic-gcc7-packages /opt/cross/ /opt/cross/
 
 FROM cross-tools AS cpu-tools
 COPY --chmod=0755 vendor/image-kit/scripts/dev/dev-tools.sh /tmp/scripts/dev-tools.sh
@@ -130,6 +174,8 @@ RUN --mount=type=cache,target=/var/cache/opencv-downloads,sharing=locked \
 
 FROM cpu-tools AS cpu
 COPY --from=opencv-amd64 /opt/opencv/4.9 /opt/opencv/4.9
+COPY --from=gtest-arm64 /opt/gtest/aarch64 /opt/gtest/aarch64
+COPY --from=bionic-sdk /opt/cross/ /opt/cross/
 COPY --chmod=0755 vendor/image-kit/scripts/system/finalize-mirror.sh /tmp/scripts/finalize-mirror.sh
 RUN printf '%s\n' 'export PATH="/opt/dev/bin:$PATH"' > /etc/profile.d/luciole-development.sh \
     && printf '\n%s\n' '. /etc/profile.d/luciole-development.sh' >> /etc/zsh/zshenv \
@@ -173,6 +219,12 @@ COPY --chmod=0755 src/luciole-cross-dev/install-cann.sh /tmp/install-cann.sh
 RUN --network=none --mount=type=bind,from=cann-packages,source=/cann-toolkit.run,target=/tmp/cann-toolkit.run \
     --mount=type=bind,from=cann-packages,source=/cann-310b-ops.run,target=/tmp/cann-310b-ops.run \
     /tmp/install-cann.sh && rm /tmp/install-cann.sh
+# Stage AscendCL build inputs at the published Toolkit paths inside the Bionic sysroot.
+RUN cann_root=/opt/cross/sysroots/ubuntu18.04-aarch64/usr/local/Ascend/cann \
+    && mkdir -p "${cann_root}" \
+    && cp -RL /usr/local/Ascend/cann/include "${cann_root}/include" \
+    && install -D -m 0644 /usr/local/Ascend/cann/devlib/aarch64/libascendcl.so \
+        "${cann_root}/devlib/aarch64/libascendcl.so"
 COPY --chmod=0755 src/luciole-cross-dev/atc.sh /usr/local/bin/atc
 
 ARG USERNAME=luciole

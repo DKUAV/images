@@ -2,14 +2,16 @@
 # Cross-build a self-contained ARM64 CPU OpenCV C++ distribution as root.
 set -euo pipefail
 
+toolchain_file=${1:-/opt/toolchains/aarch64-linux-gnu.cmake}
+install_prefix=${2:-/opt/opencv/aarch64}
 work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 mkdir "$work_dir/source"
 tar -xzf /tmp/opencv.tar.gz -C "$work_dir/source" --strip-components=1
 
 cmake -S "$work_dir/source" -B "$work_dir/build" -G Ninja \
-    -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/opencv/aarch64 \
+    "-DCMAKE_TOOLCHAIN_FILE=$toolchain_file" \
+    -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$install_prefix" \
     -DBUILD_LIST=calib3d,core,dnn,features2d,flann,imgcodecs,imgproc,ml,objdetect,photo,stitching,video,videoio \
     -DBUILD_SHARED_LIBS=ON -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF \
     -DBUILD_EXAMPLES=OFF -DBUILD_opencv_apps=OFF -DBUILD_JAVA=OFF \
@@ -23,6 +25,6 @@ cmake --build "$work_dir/build" --parallel 4
 cmake --install "$work_dir/build" --strip
 
 # Preserve the notices for OpenCV and the bundled WebP codec.
-license_dir=/opt/opencv/aarch64/share/licenses/opencv4
+license_dir=${DESTDIR:-}${install_prefix}/share/licenses/opencv4
 install -D -m 0644 "$work_dir/source/LICENSE" "$license_dir/LICENSE"
 install -m 0644 "$work_dir/source/3rdparty/libwebp/COPYING" "$license_dir/libwebp-COPYING"
