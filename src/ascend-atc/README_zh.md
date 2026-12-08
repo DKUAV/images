@@ -15,6 +15,8 @@
 | 默认 SSH 模式 | `key-only`（`SSH_USER=root`；未配置 `authorized_keys` 时仍正常启动） |
 | 烟测策略 | 必须通过（仅需 CPU；验证 `Ascend910B2` 与 `Ascend310B4` 的浮点与 INT8 OM 编译） |
 
+镜像包含 Bubblewrap、libseccomp 和位于 `/opt/atc-submission-rootfs` 的独立 Ubuntu 24.04 C++/OpenCV 回调工具链。ATC Tools 在组装部署镜像时加入指定版本的 AIP SDK 和应用 wheel。
+
 ## 快速开始
 
 拉取（或本地构建）镜像，并挂载包含 `model.onnx` 与校准数据的可写工作目录：

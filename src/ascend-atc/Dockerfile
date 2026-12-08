@@ -5,6 +5,15 @@ FROM scratch AS cann-310b-package
 ADD --checksum=sha256:cf82604d0cc1f6a26b3ef9c605f43c9d2ca0de19b41362ed44f8967d63b1e50e \
     https://ascend-repo.obs.cn-east-2.myhuaweicloud.com/CANN/CANN%208.5.T63/Ascend-cann-310b-ops_8.5.0_linux-aarch64.run /310b-ops.run
 
+FROM ubuntu:24.04 AS callback-rootfs
+
+# Install the callback toolchain in its own CPU-only filesystem.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      g++ libopencv-core-dev libopencv-imgproc-dev libopencv-imgcodecs-dev bubblewrap \
+    && rm -rf /var/lib/apt/lists/* \
+    && dpkg-query -W g++ libopencv-core-dev bubblewrap > /etc/atc-submission-toolchain \
+    && mkdir -p /work
+
 FROM ${BASE_IMAGE} AS python-requirements
 
 USER root
@@ -78,6 +87,14 @@ FROM python-requirements
 ARG SSH_MODE=key-only
 ENV HOME=/root
 LABEL org.opencontainers.image.description="CANN 8.5.0 ATC, AMCT, ONNX tools, AIS Bench and developer tools for Ascend910B2 and Ascend310B4"
+
+# Run the callback namespaces with the outer runtime's Bubblewrap and seccomp.
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap libseccomp2 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=callback-rootfs / /opt/atc-submission-rootfs/
+ENV ATC_SUBMISSION_ROOTFS=/opt/atc-submission-rootfs
+LABEL io.dkuav.atc-tools.submission-base=1
 
 # Install the compiler, benchmarking and development dependencies in the vendor Python.
 COPY src/ascend-atc/atc-requirements.txt /tmp/atc-requirements.txt

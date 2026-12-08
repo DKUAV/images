@@ -15,6 +15,8 @@ ARM64 Ascend model conversion and INT8 quantization image based on Huawei CANN `
 | Default SSH mode | `key-only` (`SSH_USER=root`; starts even without `authorized_keys`) |
 | Smoke policy | Required (CPU-only; compiles FP and INT8 OM for `Ascend910B2` and `Ascend310B4`) |
 
+The image includes Bubblewrap, libseccomp, and a separate Ubuntu 24.04 C++/OpenCV callback rootfs at `/opt/atc-submission-rootfs`. ATC Tools adds its versioned AIP SDK and application wheel when assembling the deployment image.
+
 ## Quick Start
 
 Pull (or build locally) and mount a writable workspace containing your `model.onnx` and calibration data:

@@ -60,6 +60,14 @@ assert_cmd "AMCT ACL library is installed in the Toolkit" \
 assert_cmd "Compile floating-point and INT8 OM for 910B2 and 310B4 using the same ATC" ascend_atc_smoke
 
 header "ATC service runtime"
+assert_cmd "Bubblewrap is present in the CANN runtime" bwrap --version
+assert_cmd "The callback rootfs provides working C++ and OpenCV" bash -ec '
+    test -n "$ATC_SUBMISSION_ROOTFS"
+    test ! -e "$ATC_SUBMISSION_ROOTFS/opt/aip"
+    printf "%s\n" "#include <opencv2/core.hpp>" "int main() { return cv::Mat().empty() ? 0 : 1; }" |
+        chroot "$ATC_SUBMISSION_ROOTFS" /usr/bin/g++ -x c++ - -I/usr/include/opencv4 -lopencv_core -o /tmp/callback-smoke
+    chroot "$ATC_SUBMISSION_ROOTFS" /tmp/callback-smoke
+'
 assert_cmd "API and SQLite transactions in the ONNX environment" /opt/onnx/bin/python -I -c '
 import sqlite3, tempfile
 import fastapi, uvicorn
