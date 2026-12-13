@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build native OpenCV 4.9 C++ libraries for applications linked against .so.409.
+# Build the native OpenCV 4.9 C++ SDK and its contrib modules.
 set -euo pipefail
 
 work_dir=$(mktemp -d)
@@ -30,6 +30,7 @@ CMAKE
     -DBUILD_SHARED_LIBS=ON -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF \
     -DBUILD_EXAMPLES=OFF -DBUILD_opencv_apps=OFF -DBUILD_JAVA=OFF \
     -DBUILD_opencv_python3=OFF -DWITH_CUDA=OFF -DWITH_IPP=OFF \
+    -DOPENCV_GENERATE_PKGCONFIG=ON \
     -DWITH_QT=ON -DWITH_VTK=ON
 /usr/bin/cmake --build "$work_dir/build" --parallel 4 --target opencv_ovis
 /usr/bin/cmake --build "$work_dir/build" --parallel 4
