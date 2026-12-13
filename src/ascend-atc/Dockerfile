@@ -5,20 +5,40 @@ FROM scratch AS cann-310b-package
 ADD --checksum=sha256:cf82604d0cc1f6a26b3ef9c605f43c9d2ca0de19b41362ed44f8967d63b1e50e \
     https://ascend-repo.obs.cn-east-2.myhuaweicloud.com/CANN/CANN%208.5.T63/Ascend-cann-310b-ops_8.5.0_linux-aarch64.run /310b-ops.run
 
+FROM scratch AS opencv-source
+ADD --checksum=sha256:ddf76f9dffd322c7c3cb1f721d0887f62d747b82059342213138dc190f28bc6c \
+    https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.9.0 /opencv-4.9.0.tar.gz
+COPY --chmod=0755 src/ascend-atc/build-opencv.sh /build-opencv.sh
+
+FROM ubuntu:22.04 AS runtime-opencv
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    g++ cmake ninja-build libjpeg-dev libpng-dev libtiff-dev libwebp-dev
+RUN --network=none --mount=type=bind,from=opencv-source,target=/sources \
+    /sources/build-opencv.sh -DCMAKE_INSTALL_PREFIX=/usr/local
+
+FROM ubuntu:24.04 AS callback-opencv
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    g++ cmake ninja-build libjpeg-dev libpng-dev libtiff-dev libwebp-dev
+RUN --network=none --mount=type=bind,from=opencv-source,target=/sources \
+    /sources/build-opencv.sh -DCMAKE_INSTALL_PREFIX=/usr
+
 FROM ubuntu:24.04 AS callback-rootfs
 
 # Install the callback toolchain in its own CPU-only filesystem.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      g++ libopencv-core-dev libopencv-imgproc-dev libopencv-imgcodecs-dev bubblewrap \
+      g++ libjpeg-turbo8 libpng16-16t64 libtiff6 libwebp7 bubblewrap \
     && rm -rf /var/lib/apt/lists/* \
-    && dpkg-query -W g++ libopencv-core-dev bubblewrap > /etc/atc-submission-toolchain \
+    && dpkg-query -W g++ bubblewrap > /etc/atc-submission-toolchain \
     && mkdir -p /work
+COPY --from=callback-opencv /export/ /
+RUN ldconfig && echo 'opencv 4.9.0' >> /etc/atc-submission-toolchain
 
 FROM ${BASE_IMAGE} AS python-requirements
 
 USER root
 COPY src/_assets/ascend-python-dev-requirements.txt /tmp/ascend-python-dev-requirements.txt
 COPY src/_assets/ascend-vision-requirements.txt /tmp/ascend-vision-requirements.txt
+COPY src/ascend-atc/vision-constraints.txt /tmp/vision-constraints.txt
 
 FROM python-requirements AS amct-build
 
@@ -27,6 +47,7 @@ ENV PYTHONPATH=""
 COPY src/ascend-atc/requirements.txt /tmp/amct-requirements.txt
 RUN python3.11 -m venv /opt/amct \
     && /opt/amct/bin/python -m pip install --no-cache-dir --only-binary=:all: \
+        --constraint /tmp/vision-constraints.txt \
         --requirement /tmp/amct-requirements.txt \
         --requirement /tmp/ascend-python-dev-requirements.txt \
         --requirement /tmp/ascend-vision-requirements.txt
@@ -62,6 +83,7 @@ COPY src/_assets/onnx-requirements.txt /tmp/onnx-requirements.txt
 # Limit parallel compilation when pip builds onnxoptimizer from source.
 RUN python3.11 -m venv /opt/onnx \
     && MAX_JOBS=2 /opt/onnx/bin/python -m pip install --no-cache-dir \
+        --constraint /tmp/vision-constraints.txt \
         --requirement /tmp/service-requirements.txt \
         --requirement /tmp/onnx-requirements.txt \
         --requirement /tmp/ascend-python-dev-requirements.txt \
@@ -91,7 +113,10 @@ LABEL org.opencontainers.image.description="CANN 8.5.0 ATC, AMCT, ONNX tools, AI
 # Run the callback namespaces with the outer runtime's Bubblewrap and seccomp.
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap libseccomp2 \
+      g++ cmake make libjpeg-turbo8 libpng16-16 libtiff5 libwebp7 \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=runtime-opencv /export/ /
+RUN ldconfig
 COPY --from=callback-rootfs / /opt/atc-submission-rootfs/
 ENV ATC_SUBMISSION_ROOTFS=/opt/atc-submission-rootfs
 LABEL io.dkuav.atc-tools.submission-base=1
@@ -103,6 +128,7 @@ set -euo pipefail
 python3.11 -m pip list --format=freeze > /tmp/atc-constraints.txt
 python3.11 -m pip install --no-cache-dir --only-binary=:all: \
     --constraint /tmp/atc-constraints.txt \
+    --constraint /tmp/vision-constraints.txt \
     --requirement /tmp/atc-requirements.txt \
     --requirement /tmp/ascend-python-dev-requirements.txt \
     --requirement /tmp/ascend-vision-requirements.txt
@@ -117,7 +143,7 @@ if ! atc_pip_check=$(python3.11 -m pip check); then
     fi
 fi
 rm /tmp/atc-constraints.txt /tmp/atc-requirements.txt \
-    /tmp/ascend-python-dev-requirements.txt /tmp/ascend-vision-requirements.txt
+    /tmp/ascend-python-dev-requirements.txt /tmp/ascend-vision-requirements.txt /tmp/vision-constraints.txt
 BASH
 
 # Install the 310B operators in the vendor CANN tree.

@@ -54,6 +54,58 @@ PY
     done
 )
 
+opencv_smoke() (
+    work=$(mktemp -d) || exit 1
+    trap 'rm -rf -- "$work"' EXIT
+    cd "$work" || exit 1
+    cat > CMakeLists.txt <<'CMAKE'
+# =============================================================================
+# CMakeLists.txt
+# Verify the default OpenCV package in the ATC runtime
+# Usage: cmake -S . -B build
+# =============================================================================
+cmake_minimum_required(VERSION 3.16)
+project(atc_smoke LANGUAGES CXX)
+find_package(OpenCV 4.9.0 EXACT CONFIG REQUIRED COMPONENTS core imgproc imgcodecs)
+add_executable(probe probe.cc)
+target_link_libraries(probe PRIVATE opencv_core opencv_imgproc opencv_imgcodecs)
+CMAKE
+    cat > probe.cc <<'CPP'
+/**
+ * @file probe.cc
+ * @brief Exercise the native OpenCV libraries in both filesystems.
+ */
+#include <string>
+#include <vector>
+
+#include <opencv2/core.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
+
+/** @brief Check header and runtime versions and round-trip a resized image. */
+int main() {
+  if (std::string(CV_VERSION) != "4.9.0" || cv::getVersionString() != CV_VERSION) {
+    return 1;
+  }
+  cv::Mat image(2, 2, CV_8UC3, cv::Scalar(10, 20, 30));
+  cv::Mat resized;
+  cv::resize(image, resized, cv::Size(4, 4));
+  std::vector<unsigned char> png;
+  if (!cv::imencode(".png", resized, png)) return 1;
+  return cv::norm(cv::imdecode(png, cv::IMREAD_COLOR), resized, cv::NORM_INF) == 0 ? 0 : 1;
+}
+CPP
+    cmake -S . -B build && cmake --build build && build/probe || exit 1
+    ldd build/probe | grep -F 'libopencv_core.so.409 =>' || exit 1
+    local root=${ATC_SUBMISSION_ROOTFS:?}
+    test ! -e "$root/opt/aip" || exit 1
+    test -f "$root/usr/lib/cmake/opencv4/OpenCVConfig.cmake" || exit 1
+    chroot "$root" /usr/bin/g++ -x c++ - -I/usr/include/opencv4 \
+        -lopencv_imgcodecs -lopencv_imgproc -lopencv_core -o /tmp/callback-smoke < probe.cc || exit 1
+    chroot "$root" /tmp/callback-smoke || exit 1
+    chroot "$root" /usr/bin/ldd /tmp/callback-smoke | grep -F 'libopencv_core.so.409 =>'
+)
+
 header "CANN 8.5.0 conversion and CPU calibration"
 assert_cmd "AMCT ACL library is installed in the Toolkit" \
     test -s "${ASCEND_TOOLKIT_HOME}/lib64/libamctacl.so"
@@ -61,13 +113,7 @@ assert_cmd "Compile floating-point and INT8 OM for 910B2 and 310B4 using the sam
 
 header "ATC service runtime"
 assert_cmd "Bubblewrap is present in the CANN runtime" bwrap --version
-assert_cmd "The callback rootfs provides working C++ and OpenCV" bash -ec '
-    test -n "$ATC_SUBMISSION_ROOTFS"
-    test ! -e "$ATC_SUBMISSION_ROOTFS/opt/aip"
-    printf "%s\n" "#include <opencv2/core.hpp>" "int main() { return cv::Mat().empty() ? 0 : 1; }" |
-        chroot "$ATC_SUBMISSION_ROOTFS" /usr/bin/g++ -x c++ - -I/usr/include/opencv4 -lopencv_core -o /tmp/callback-smoke
-    chroot "$ATC_SUBMISSION_ROOTFS" /tmp/callback-smoke
-'
+assert_cmd "OpenCV 4.9.0 C++ in the runtime and callback rootfs" opencv_smoke
 assert_cmd "API and SQLite transactions in the ONNX environment" /opt/onnx/bin/python -I -c '
 import sqlite3, tempfile
 import fastapi, uvicorn
@@ -100,6 +146,8 @@ header "Development tools"
 source "$(dirname -- "${BASH_SOURCE[0]}")/ascend-python-tools.sh" || exit 1
 for interpreter in python3.11 /opt/amct/bin/python /opt/onnx/bin/python; do
     assert_ascend_python_tools "$interpreter"
+    assert_cmd "OpenCV 4.9.0 ($interpreter)" "$interpreter" -E -c \
+        'import cv2; assert cv2.__version__ == "4.9.0", cv2.__version__'
 done
 assert_cmd "Vendor Python data and interactive tools" python3.11 -E -c '
 import bs4, IPython, matplotlib, openpyxl, pandas, plottable

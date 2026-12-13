@@ -1,0 +1,3 @@
+# OpenCV 4.9 wheels use the NumPy 1.x ABI.
+opencv-contrib-python==4.9.0.80
+numpy<2

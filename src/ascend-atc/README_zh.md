@@ -17,6 +17,8 @@
 
 镜像包含 Bubblewrap、libseccomp 和位于 `/opt/atc-submission-rootfs` 的独立 Ubuntu 24.04 C++/OpenCV 回调工具链。ATC Tools 在组装部署镜像时加入指定版本的 AIP SDK 和应用 wheel。
 
+Ubuntu 22.04 主容器（`/usr/local`）和回调沙箱（`/usr`）分别原生编译 OpenCV 4.9.0 的 `core`、`imgproc` 和 `imgcodecs` 动态库。请在各自的目标环境中使用 `find_package(OpenCV 4.9.0 EXACT CONFIG REQUIRED COMPONENTS core imgproc imgcodecs)` 重新构建 SDK。三个 Python 环境均使用 `opencv-contrib-python==4.9.0.80` 和 NumPy 1.x。
+
 ## 快速开始
 
 拉取（或本地构建）镜像，并挂载包含 `model.onnx` 与校准数据的可写工作目录：
