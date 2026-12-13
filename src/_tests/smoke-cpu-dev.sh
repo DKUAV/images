@@ -97,7 +97,11 @@ cmake_minimum_required(VERSION 3.16)
 project(cpu_sdk_probes LANGUAGES CXX)
 
 find_package(OpenCV CONFIG REQUIRED COMPONENTS core imgproc imgcodecs)
-file(WRITE "${CMAKE_BINARY_DIR}/opencv-config.txt" "${OpenCV_CONFIG}\n")
+if(NOT OpenCV_VERSION VERSION_EQUAL "4.9.0")
+  message(FATAL_ERROR "Expected OpenCV 4.9.0, found ${OpenCV_VERSION} at ${OpenCV_CONFIG}")
+endif()
+get_filename_component(opencv_config "${OpenCV_CONFIG}" REALPATH)
+file(WRITE "${CMAKE_BINARY_DIR}/opencv-config.txt" "${opencv_config}\n")
 
 # Select the ONNX Runtime SDK for the compiler's target architecture
 set(onnxruntime_sdk "/opt/onnxruntime/${CMAKE_SYSTEM_PROCESSOR}")
@@ -126,19 +130,17 @@ CMAKE
 }
 
 native_cpp_smoke() {
-    cmake -S . -B native -G Ninja &&
-        dpkg-query -S "$(cat native/opencv-config.txt)" | grep '^libopencv-dev:' &&
-        cmake --build native && ./native/inference && ./native/vision
+    cmake -S . -B native -G Ninja -DCMAKE_SKIP_RPATH=ON &&
+        grep '^/opt/opencv/4.9/' native/opencv-config.txt &&
+        test "$(pkg-config --modversion opencv4)" = 4.9.0 &&
+        cmake --build native &&
+        readelf -d native/vision | grep -F 'Shared library: [libopencv_core.so.409]' &&
+        ./native/inference && ./native/vision
 }
 
-opencv_compat_smoke() {
+opencv_contrib_smoke() {
     local library dependencies
-    cmake -S . -B opencv-compat -G Ninja \
-        -DOpenCV_DIR=/opt/opencv/4.9/lib/cmake/opencv4 -DCMAKE_SKIP_RPATH=ON &&
-        cmake --build opencv-compat --target vision &&
-        readelf -d opencv-compat/vision | grep -F 'Shared library: [libopencv_core.so.409]' &&
-        ./opencv-compat/vision &&
-        test -f /opt/opencv/4.9/lib/libopencv_ovis.so.409 &&
+    test -f /opt/opencv/4.9/lib/libopencv_ovis.so.409 &&
         test -f /opt/opencv/4.9/lib/libopencv_ximgproc.so.409 || return 1
 
     for library in /opt/opencv/4.9/lib/libopencv_*.so.409; do
@@ -178,7 +180,7 @@ cross_cpp_smoke() {
         readelf -h arm64/vision | grep 'Machine:.*AArch64' &&
         readelf -h arm64/gtest_probe | grep 'Machine:.*AArch64' &&
         readelf -d arm64/inference | grep 'Shared library:.*libonnxruntime.so' &&
-        readelf -d arm64/vision | grep 'Shared library:.*libopencv_core.so'
+        readelf -d arm64/vision | grep -F 'Shared library: [libopencv_core.so.409]'
 }
 
 bionic_elf_abi() {
@@ -206,8 +208,9 @@ bionic_cpp_smoke() {
         grep -F "$sysroot/opt/third_party/opencv/" bionic/opencv-config.txt &&
         grep -F "$sysroot/opt/third_party/googletest/" bionic/gtest-config.txt &&
         cmake --build bionic --target vision gtest_probe &&
+        readelf -d bionic/vision | grep -F 'Shared library: [libopencv_core.so.409]' &&
         grep -E "LOAD $sysroot/.*/libc[.]so[.]6" bionic/gtest_probe.map &&
-        bionic_elf_abi bionic/vision bionic/gtest_probe "$sysroot"/opt/third_party/opencv/lib/libopencv_*.so.4.2.0
+        bionic_elf_abi bionic/vision bionic/gtest_probe "$sysroot"/opt/third_party/opencv/lib/libopencv_*.so.4.9.0
 }
 
 bionic_gcc7_smoke() {
@@ -220,6 +223,7 @@ bionic_gcc7_smoke() {
             -DCMAKE_SKIP_RPATH=ON "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map,$link_map" &&
         grep -F "$sysroot/opt/third_party/opencv/" bionic-gcc7/opencv-config.txt &&
         cmake --build bionic-gcc7 --target vision &&
+        readelf -d bionic-gcc7/vision | grep -F 'Shared library: [libopencv_core.so.409]' &&
         grep -E "LOAD $sysroot/.*/libc[.]so[.]6" "$link_map" &&
         bionic_elf_abi bionic-gcc7/vision
 }
@@ -240,8 +244,8 @@ write_relu_model && write_cpp_probes || exit 1
 
 header "CPU inference and OpenCV"
 assert_cmd "Python OpenCV and ONNX Runtime run on CPU" python_vision_smoke
-assert_cmd "Native C++ OpenCV and ONNX Runtime link and run" native_cpp_smoke
-assert_cmd "OpenCV 4.9 and contrib libraries resolve the native .409 ABI" opencv_compat_smoke
+assert_cmd "Default native OpenCV 4.9 and ONNX Runtime link and run" native_cpp_smoke
+assert_cmd "Native OpenCV 4.9 and contrib libraries resolve their dependencies" opencv_contrib_smoke
 assert_cmd "CMake cross-links ARM64 GoogleTest, OpenCV, and ONNX Runtime" cross_cpp_smoke
 assert_cmd "Bionic GCC 8.4 links AArch64 probes against Bionic OpenCV, GoogleTest, and glibc" bionic_cpp_smoke
 assert_cmd "Bionic GCC 7.5 links AArch64 OpenCV against the shared Bionic sysroot" bionic_gcc7_smoke

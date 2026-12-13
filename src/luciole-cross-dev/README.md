@@ -6,7 +6,7 @@ Both `linux/amd64` variants use Ubuntu 20.04 and Python 3.11. The `luciole` user
 
 Both variants install the native Boost and console_bridge development packages (`libboost-all-dev` and `libconsole-bridge-dev`) from the Ubuntu 20.04 repositories.
 
-Both variants also provide OpenCV 4.9.0 x86_64 shared libraries under `/opt/opencv/4.9` for existing applications that require `libopencv_*.so.409`. The build includes OpenCV and the contrib C++ modules supported by the CPU build. The dynamic linker discovers the `.409` libraries through `ldconfig`. Native CMake searches still default to the Ubuntu OpenCV 4.2 package. To explicitly build against OpenCV 4.9, configure a fresh build directory with `-DOpenCV_DIR=/opt/opencv/4.9/lib/cmake/opencv4`.
+Both variants default to OpenCV 4.9.0 for C++ development. On x86_64, CMake `find_package(OpenCV)` and `pkg-config opencv4` select the SDK under `/opt/opencv/4.9`. The SDK includes the contrib C++ modules supported by the CPU build, and the dynamic linker discovers its `libopencv_*.so.409` libraries through `ldconfig`. Ubuntu's `libopencv-dev` 4.2 package is still installed. Use a fresh CMake build directory when migrating an existing build so it picks up the new default.
 
 | GHCR tag | Contents | Compose service | Host SSH port |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ cmake --build build-arm64
 readelf -h build-arm64/your-app
 ```
 
-`find_package(OpenCV CONFIG REQUIRED)` finds the bundled OpenCV 4.2.0 ARM64 C++ SDK under `/opt/opencv/aarch64`. It provides CPU image processing, codecs, calibration, DNN, and other computer vision modules for headless applications. ARM64 Python bindings and GUI, FFmpeg, GStreamer, and V4L backends can come from a project's own SDK. The x86 Python and desktop C++ OpenCV packages are installed independently.
+`find_package(OpenCV CONFIG REQUIRED)` finds the bundled OpenCV 4.9.0 ARM64 C++ SDK under `/opt/opencv/aarch64`. It provides CPU image processing, codecs, calibration, DNN, and other computer vision modules for headless applications. ARM64 Python bindings and GUI, FFmpeg, GStreamer, and V4L backends can come from a project's own SDK. The x86 Python and desktop C++ OpenCV packages are installed independently.
 
 With the ARM64 toolchain above, `find_package(GTest CONFIG REQUIRED)` finds GoogleTest 1.10.0 under `/opt/gtest/aarch64`. Link ARM64 test executables to `GTest::gtest_main` and run them on the target board. For a custom toolchain, pass `-DGTest_DIR=/opt/gtest/aarch64/lib/cmake/GTest`. Native development uses Ubuntu's x86_64 `libgtest-dev` and `libgmock-dev` packages.
 
@@ -76,7 +76,7 @@ For AscendCL, use the `cann` variant. Include `/usr/local/Ascend/cann/include` a
 
 ## Cross-compile for Ubuntu 18.04 ARM64
 
-Both variants include a Bionic SDK assembled from Ubuntu packages. GCC and G++ 8.4 and 7.5 each have their own toolchain directory with binutils. They share the ARM64 glibc 2.27 sysroot, which contains OpenCV 4.2.0 and GoogleTest 1.10.0 built with GCC 8.4. Select a toolchain when configuring a fresh build directory.
+Both variants include a Bionic SDK assembled from Ubuntu packages. GCC and G++ 8.4 and 7.5 each have their own toolchain directory with binutils. They share the ARM64 glibc 2.27 sysroot, which contains OpenCV 4.9.0 and GoogleTest 1.10.0 built with GCC 8.4. Select a toolchain when configuring a fresh build directory.
 
 ```bash
 cmake -S . -B build-bionic -G Ninja \

@@ -7,7 +7,7 @@ install_prefix=${2:-/opt/opencv/aarch64}
 work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 mkdir "$work_dir/source"
-tar -xzf /tmp/opencv.tar.gz -C "$work_dir/source" --strip-components=1
+tar -xzf /tmp/opencv-4.9.0.tar.gz -C "$work_dir/source" --strip-components=1
 
 cmake -S "$work_dir/source" -B "$work_dir/build" -G Ninja \
     "-DCMAKE_TOOLCHAIN_FILE=$toolchain_file" \

@@ -6,10 +6,8 @@ ARG IMAGE_FLAVOR=cpu
 FROM scratch AS sources
 ADD --checksum=sha256:e1fdeb5359407c948569905b4eb76af50b8bdb38b2bd3f2ad6516fe4a7186d6a \
     https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.18.1/microsoft.ml.onnxruntime.1.18.1.nupkg /onnxruntime.nupkg
-ADD --checksum=sha256:9ccb2192d7e8c03c58fee07051364d94ed7599363f3b0dce1c5e6cc11c1bb0ec \
-    https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.2.0 /opencv.tar.gz
 
-FROM scratch AS opencv-compat-sources
+FROM scratch AS opencv-sources
 ADD --checksum=sha256:ddf76f9dffd322c7c3cb1f721d0887f62d747b82059342213138dc190f28bc6c \
     https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.9.0 /opencv-4.9.0.tar.gz
 ADD --checksum=sha256:8952c45a73b75676c522dd574229f563e43c271ae1d5bbbd26f8e2b6bc1a4dae \
@@ -70,7 +68,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-bui
 
 FROM sdk-tools AS opencv-arm64
 COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
-RUN --network=none --mount=type=bind,from=sources,source=/opencv.tar.gz,target=/tmp/opencv.tar.gz \
+RUN --network=none --mount=type=bind,from=opencv-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
     /tmp/build-opencv-arm64.sh
 
 FROM sdk-tools AS gtest-arm64
@@ -81,7 +79,7 @@ RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.g
 FROM sdk-tools AS bionic-sdk
 COPY --from=bionic-packages /opt/cross/ /opt/cross/
 COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
-RUN --network=none --mount=type=bind,from=sources,source=/opencv.tar.gz,target=/tmp/opencv.tar.gz \
+RUN --network=none --mount=type=bind,from=opencv-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
     DESTDIR=/opt/cross/sysroots/ubuntu18.04-aarch64 /tmp/build-opencv-arm64.sh \
         /opt/cross/targets/ascend310b4.cmake /opt/third_party/opencv
 COPY --chmod=0755 src/luciole-cross-dev/build-gtest-arm64.sh /tmp/build-gtest-arm64.sh
@@ -168,8 +166,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 FROM cpu-tools AS opencv-amd64
 COPY --chmod=0755 src/luciole-cross-dev/build-opencv-amd64.sh /tmp/build-opencv-amd64.sh
 RUN --mount=type=cache,target=/var/cache/opencv-downloads,sharing=locked \
-    --mount=type=bind,from=opencv-compat-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
-    --mount=type=bind,from=opencv-compat-sources,source=/opencv-contrib-4.9.0.tar.gz,target=/tmp/opencv-contrib-4.9.0.tar.gz \
+    --mount=type=bind,from=opencv-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
+    --mount=type=bind,from=opencv-sources,source=/opencv-contrib-4.9.0.tar.gz,target=/tmp/opencv-contrib-4.9.0.tar.gz \
     /tmp/build-opencv-amd64.sh
 
 FROM cpu-tools AS cpu
@@ -177,10 +175,13 @@ COPY --from=opencv-amd64 /opt/opencv/4.9 /opt/opencv/4.9
 COPY --from=gtest-arm64 /opt/gtest/aarch64 /opt/gtest/aarch64
 COPY --from=bionic-sdk /opt/cross/ /opt/cross/
 COPY --chmod=0755 vendor/image-kit/scripts/system/finalize-mirror.sh /tmp/scripts/finalize-mirror.sh
+# Register the native SDK under CMake and pkg-config's standard /usr/local search paths.
 RUN printf '%s\n' 'export PATH="/opt/dev/bin:$PATH"' > /etc/profile.d/luciole-development.sh \
     && printf '\n%s\n' '. /etc/profile.d/luciole-development.sh' >> /etc/zsh/zshenv \
     && printf '%s\n' /opt/opencv/4.9/lib > /etc/ld.so.conf.d/opencv-4.9.conf \
-    && install -d -o root -g root -m 0755 /usr/local \
+    && install -d -o root -g root -m 0755 /usr/local/lib/pkgconfig \
+    && ln -s /opt/opencv/4.9 /usr/local/opencv-4.9 \
+    && ln -s /opt/opencv/4.9/lib/pkgconfig/opencv4.pc /usr/local/lib/pkgconfig/opencv4.pc \
     && chmod 1777 /tmp \
     && /tmp/scripts/finalize-mirror.sh --mirror aliyun \
     && rm -rf /tmp/scripts /tmp/assets /tmp/*requirements.txt \

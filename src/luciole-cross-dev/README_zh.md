@@ -6,7 +6,7 @@
 
 两版均从 Ubuntu 20.04 仓库安装 x86_64 的 Boost 和 console_bridge 开发包（`libboost-all-dev` 和 `libconsole-bridge-dev`）。
 
-两版还在 `/opt/opencv/4.9` 下提供 OpenCV 4.9.0 的 x86_64 动态库，供依赖 `libopencv_*.so.409` 的现有程序使用。构建包含 OpenCV 主仓库和 CPU 构建支持的 contrib C++ 模块，动态链接器通过 `ldconfig` 找到 `.409` 库。x86 CMake 默认仍查找 Ubuntu 的 OpenCV 4.2 包。若要显式用 OpenCV 4.9 编译，请在新构建目录配置 `-DOpenCV_DIR=/opt/opencv/4.9/lib/cmake/opencv4`。
+两版的 C++ 开发环境默认使用 OpenCV 4.9.0。x86_64 上的 CMake `find_package(OpenCV)` 和 `pkg-config opencv4` 会找到 `/opt/opencv/4.9` 下的 SDK，其中包含 CPU 构建支持的 contrib C++ 模块。动态链接器通过 `ldconfig` 找到 `libopencv_*.so.409`。Ubuntu 的 `libopencv-dev` 4.2 软件包仍随镜像安装。已有项目迁移时，请用新的 CMake 构建目录，让 CMake 重新查找默认版本。
 
 | GHCR tag | 内容 | Compose 服务 | 主机 SSH 端口 |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ cmake --build build-arm64
 readelf -h build-arm64/your-app
 ```
 
-`find_package(OpenCV CONFIG REQUIRED)` 会找到 `/opt/opencv/aarch64` 内置的 ARM64 OpenCV 4.2.0 C++ SDK。它面向无桌面环境的 CPU 图像处理，提供图像编解码、标定、DNN 等模块。ARM64 Python 绑定以及 GUI、FFmpeg、GStreamer 和 V4L 后端可由项目自己的 SDK 提供。x86 的 Python 和桌面 C++ OpenCV 各自安装。
+`find_package(OpenCV CONFIG REQUIRED)` 会找到 `/opt/opencv/aarch64` 内置的 ARM64 OpenCV 4.9.0 C++ SDK。它面向无桌面环境的 CPU 图像处理，提供图像编解码、标定、DNN 等模块。ARM64 Python 绑定以及 GUI、FFmpeg、GStreamer 和 V4L 后端可由项目自己的 SDK 提供。x86 的 Python 和桌面 C++ OpenCV 各自安装。
 
 使用上述 ARM64 工具链时，`find_package(GTest CONFIG REQUIRED)` 会找到 `/opt/gtest/aarch64` 内置的 GoogleTest 1.10.0。将 ARM64 测试程序链接到 `GTest::gtest_main`，然后在目标板运行。使用自定义工具链时，可传入 `-DGTest_DIR=/opt/gtest/aarch64/lib/cmake/GTest`。原生开发使用 Ubuntu 的 x86_64 `libgtest-dev` 和 `libgmock-dev` 包。
 
@@ -76,7 +76,7 @@ AscendCL 应用使用 `cann` 版，包含 `/usr/local/Ascend/cann/include` 中�
 
 ## Ubuntu 18.04 ARM64 交叉编译
 
-两版均提供从 Ubuntu 软件包组装的 Bionic SDK。GCC 和 G++ 8.4、7.5 各有独立的工具链目录和 binutils，共用 ARM64 glibc 2.27 sysroot。sysroot 内的 OpenCV 4.2.0 和 GoogleTest 1.10.0 用 GCC 8.4 构建。在新建的构建目录中选择工具链。
+两版均提供从 Ubuntu 软件包组装的 Bionic SDK。GCC 和 G++ 8.4、7.5 各有独立的工具链目录和 binutils，共用 ARM64 glibc 2.27 sysroot。sysroot 内的 OpenCV 4.9.0 和 GoogleTest 1.10.0 用 GCC 8.4 构建。在新建的构建目录中选择工具链。
 
 ```bash
 cmake -S . -B build-bionic -G Ninja \
