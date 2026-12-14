@@ -17,6 +17,8 @@ ARM64 Ascend model conversion and INT8 quantization image based on Huawei CANN `
 
 The image includes Bubblewrap, libseccomp, and a separate Ubuntu 24.04 C++/OpenCV callback rootfs at `/opt/atc-submission-rootfs`. ATC Tools adds its versioned AIP SDK and application wheel when assembling the deployment image.
 
+The Ubuntu 22.04 runtime (`/usr/local`) and callback rootfs (`/usr`) each provide a native OpenCV 4.9.0 shared build of `core`, `imgproc` and `imgcodecs`. Use `find_package(OpenCV 4.9.0 EXACT CONFIG REQUIRED COMPONENTS core imgproc imgcodecs)` and rebuild each SDK in its target environment. All three Python environments use `opencv-contrib-python==4.9.0.80` with NumPy 1.x.
+
 ## Quick Start
 
 Pull (or build locally) and mount a writable workspace containing your `model.onnx` and calibration data:
