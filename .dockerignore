@@ -16,6 +16,8 @@ docker-bake*.json
 build-metadata*.json
 digests
 src/luciole-*-dev/mount
+src/luciole-euler/mount
+src/luciole-euler/secret
 src/luciole-*-dev/.ssh
 src/*/configs/zsh_history
 src/*/configs/bash_history

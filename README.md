@@ -18,6 +18,7 @@ graph TD
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
   CANN["Ascend CANN 8.5.0"] --> ATC["ascend-atc"]
+  EULER["openEuler 22.03"] --> NATIVE["luciole-euler"]
 ```
 
 ### CUDA Family (`linux/amd64`, `linux/arm64`)
@@ -46,6 +47,7 @@ graph TD
 | [ascend-peft](src/ascend-peft/README.md) | Fine-tuning & model visualization | `luciole-ascend` + PEFT, Transformers, Triton Ascend, Flash Linear Attention, Graphviz/torchview, pycocotools, TensorBoard | Required |
 | [ascend-torch-infer-server](src/ascend-torch-infer-server/README.md) | Inference API services | `ascend-peft` + Flask, Flask-CORS, MinIO Python SDK | Required |
 | [ascend-atc](src/ascend-atc/README.md) | Model conversion & INT8 quantization | CANN 8.5.0 ATC (`Ascend910B2` / `Ascend310B4`), AMCT ONNX & ACL, ONNX tools, MindStudio Probe, AIS Bench, dev tools | Required |
+| [luciole-euler](src/luciole-euler/README.md) | Native ARM64 development and OM inference | openEuler 22.03, CANN 8.5.0 (910B3), AscendCL, Python ACL, AMCT, ONNX, OpenCV 4.9.0 + contrib, Qt 5 | Required |
 
 > **Notes:** All Ascend images keep upstream package sources. `luciole-ascend` follows a tagged upstream base without a pinned digest; `ascend-atc` pins its CANN 8.5.0 base by digest. Run hardware verification (`src/_tests/npu-ascend.sh`) separately on an NPU host.
 

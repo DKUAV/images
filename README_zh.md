@@ -18,6 +18,7 @@ graph TD
   NPU --> PEFT["ascend-peft"]
   PEFT --> INFER["ascend-torch-infer-server"]
   CANN["Ascend CANN 8.5.0"] --> ATC["ascend-atc"]
+  EULER["openEuler 22.03"] --> NATIVE["luciole-euler"]
 ```
 
 ### CUDA 系列（`linux/amd64`、`linux/arm64`）
@@ -46,6 +47,7 @@ graph TD
 | [ascend-peft](src/ascend-peft/README_zh.md) | 模型微调与结构可视化 | `luciole-ascend` + PEFT、Transformers、Triton Ascend、Flash Linear Attention、Graphviz/torchview、pycocotools、TensorBoard | 必须通过 |
 | [ascend-torch-infer-server](src/ascend-torch-infer-server/README_zh.md) | 推理服务部署 | `ascend-peft` + Flask、Flask-CORS、MinIO Python SDK | 必须通过 |
 | [ascend-atc](src/ascend-atc/README_zh.md) | 模型转换与 INT8 量化 | CANN 8.5.0 ATC（`Ascend910B2` / `Ascend310B4`）、AMCT ONNX 与 ACL、ONNX 工具、MindStudio Probe、AIS Bench、开发工具 | 必须通过 |
+| [luciole-euler](src/luciole-euler/README_zh.md) | ARM64 原生开发与 OM 推理 | openEuler 22.03、CANN 8.5.0（910B3）、AscendCL、Python ACL、AMCT、ONNX、OpenCV 4.9.0 + contrib、Qt 5 | 必须通过 |
 
 > **说明：** 所有昇腾镜像均保持上游软件源。`luciole-ascend` 跟随上游版本标签（不固定 digest）；`ascend-atc` 通过 digest 固定 CANN 8.5.0 基础镜像。NPU 硬件验证（`src/_tests/npu-ascend.sh`）需在兼容的 NPU 宿主机上单独运行。
 

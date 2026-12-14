@@ -1,0 +1,35 @@
+services:
+  app:
+    image: ghcr.io/dkuav/luciole-euler:cann8.5.0-910b-openeuler22.03-py3.11
+    platform: linux/arm64
+    runtime: ascend
+    environment:
+      ASCEND_VISIBLE_DEVICES: "${ASCEND_VISIBLE_DEVICES:-0}"
+      SSH_MODE: key-only
+    shm_size: 8g
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8103:22"
+    volumes:
+      - ./mount:/work
+      - ./configs/zsh_history:/root/.zsh_history
+      - ./configs/bash_history:/root/.bash_history
+      - type: bind
+        source: "${SSH_CONFIG_DIR:-./secret}"
+        target: /root/.ssh
+        read_only: true
+        bind:
+          create_host_path: false
+    configs:
+      - source: zsh-history
+        target: /root/.oh-my-zsh/custom/compose-history.zsh
+    command: sleep infinity
+
+configs:
+  zsh-history:
+    content: |
+      # Rewrite the bind-mounted file in place and lock it across shells.
+      unsetopt HIST_SAVE_BY_COPY
+      setopt HIST_FCNTL_LOCK

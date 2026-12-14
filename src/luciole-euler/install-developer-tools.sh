@@ -1,0 +1,18 @@
+#!/bin/bash
+# Add the ARM64 utilities missing from the distribution.
+set -euo pipefail
+
+cd /usr/local/bin
+for tool in fd bat rg; do
+    tar -xf "/tools/$tool.tar.gz" --wildcards --strip-components=1 "*/$tool"
+done
+install -m 0755 /tools/gosu gosu
+tar -xf /tools/parallel.tar.bz2 --strip-components=2 parallel-20250522/src/{parallel,sem,env_parallel,env_parallel.bash,env_parallel.zsh}
+# The conda-forge binary supports SP4's glibc. Upstream CLI assets need 2.39.
+unzip -p /tools/tree-sitter.conda 'pkg-*.tar.zst' | tar --zstd -x --strip-components=1 bin/tree-sitter
+tree-sitter --version
+git lfs install --system
+
+ln -sf /usr/lib64/qt5/bin/qmake qmake
+ln -sf /usr/lib64/qt5/bin/qml qml
+qmake -v

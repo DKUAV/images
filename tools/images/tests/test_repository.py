@@ -71,7 +71,7 @@ def test_real_repository_contracts() -> None:
     """Validate real image graph, account, COPY and README contracts."""
     repo = ImageRepository(ROOT).load()
     repo.validate_documentation()
-    assert len(repo.families) == 9
+    assert len(repo.families) == 10
     ascend = repo.families["luciole-ascend"]
     assert ascend.platforms == ("linux/arm64",)
     assert ascend.variants[0].base_digest is None
@@ -100,6 +100,12 @@ def test_real_repository_contracts() -> None:
     assert atc.variants[0].build_args["SSH_MODE"] == "key-only"
     assert atc.variants[0].tests[0].policy == "required"
     assert atc.variants[0].tests[0].entrypoint == "bash"
+    euler = repo.families["luciole-euler"]
+    assert euler.platforms == ("linux/arm64",)
+    assert euler.variants[0].base_digest is not None
+    assert not euler.variants[0].dependencies
+    assert euler.variants[0].build_args["SSH_MODE"] == "key-only"
+    assert euler.variants[0].tests[0].policy == "required"
     tensorrt = repo.families["luciole-tensorrt-dev"]
     assert tensorrt.platforms == ("linux/amd64",)
     assert tensorrt.publish
@@ -129,8 +135,8 @@ def test_real_repository_contracts() -> None:
     ]
     plan = repo.make_plan(repo.variants)
     workers = plan["build_matrix"]["include"]
-    assert len(workers) == 6
-    assert len({worker["worker_id"] for worker in workers}) == 6
+    assert len(workers) == 7
+    assert len({worker["worker_id"] for worker in workers}) == 7
     for worker in workers:
         names = {
             item["name"]
@@ -142,6 +148,7 @@ def test_real_repository_contracts() -> None:
             {"luciole-ascend", "ascend-peft", "ascend-torch-infer-server"},
             {"luciole-cuda-base", "luciole-cuda-dev", "luciole-cuda-runtime"},
             {"ascend-atc"},
+            {"luciole-euler"},
             {"luciole-tensorrt-dev"},
             {"luciole-cross-dev"},
         )
