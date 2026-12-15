@@ -1,6 +1,9 @@
 #!/bin/bash
 # Run only inside the image on an Ascend 910B3 host.
 set -eo pipefail
+id
+test "$(id -un)" = luciole
+id -Gn | grep -qw HwHiAiUser
 # docker compose exec does not run the image entrypoint.
 # shellcheck disable=SC1091
 source /etc/profile.d/ascend-dev.sh

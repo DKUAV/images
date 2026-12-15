@@ -83,7 +83,11 @@ commands and qualify artifacts with `worker_id` and run attempt. Keep the full p
 `luciole-ascend` defaults to root with HOME=/root to read the vendor CANN environment; omit UID/GID/groups
 from its manifest. Its Bash smoke override restores the installed environment and explicitly
 checks the real entrypoint and public-key root SSH login.
-All Ascend Compose files mount `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`
+The openEuler image uses the shared user installer with DNF-provided sudo, then adds
+`luciole` to `HwHiAiUser` with the device GID. Run the developer shell, SSH and NPU
+tests as `luciole`. Mount the SSH directory read-only at `/home/luciole/.ssh` with
+ownership 1000:1000, modes 0700/0600 and `create_host_path: false`.
+Other Ascend Compose files mount `${SSH_CONFIG_DIR:-./secret}` read-only at `/root/.ssh`
 with `create_host_path: false`. Prepare mounted SSH directories and key files with root
 ownership and modes 0700/0600 for login. `luciole-cuda-dev` keeps WSLg/X11 mounts in the
 optional `docker-compose.wslg.yml` overlay.
@@ -91,7 +95,7 @@ optional `docker-compose.wslg.yml` overlay.
 The CUDA dev, TensorRT dev and cross-dev Compose services start in `/work` and
 bind the image-local `mount/` and `.ssh/` directories. These services and the
 Ascend Compose services bind `./configs/zsh_history` and `./configs/bash_history`
-to the corresponding dotfiles in the login user's home (`/root` for Ascend).
+to the corresponding dotfiles in the login user's home (`/home/luciole` for Euler).
 Exclude the development workspace, SSH directories and shell history files from Git and Docker build contexts.
 
 Use the shared v2 plan and derived native worker matrix. Validate/build/test before digest publication; merge checks all required workers and the full identity before updating tags. Formal versions promote a verified main receipt without rebuilding or creating Git tags. Keep component publication before consumer pin commits. Docs are English-only; README pairs remain bilingual.

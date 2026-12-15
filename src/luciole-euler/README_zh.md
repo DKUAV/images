@@ -12,14 +12,22 @@
 cd src/luciole-euler
 mkdir -p mount configs
 touch configs/bash_history configs/zsh_history
-sudo install -d -o root -g root -m 0700 secret
-sudo install -o root -g root -m 0600 ~/.ssh/id_ed25519.pub secret/authorized_keys
+sudo chown 1000:1000 mount configs/bash_history configs/zsh_history
+sudo install -d -o 1000 -g 1000 -m 0700 secret
+sudo install -o 1000 -g 1000 -m 0600 ~/.ssh/id_ed25519.pub secret/authorized_keys
+getent group HwHiAiUser
+stat -c "%g %n" /dev/davinci0 /dev/davinci_manager
 docker compose pull
 docker compose up -d
+docker compose exec app id
 docker compose exec app zsh
 ```
 
-默认使用 0 号设备。启动前可设置 `ASCEND_VISIBLE_DEVICES` 更换设备。容器以 root 身份进入 `/work`，SSH 仅在 `127.0.0.1:8103` 接受公钥认证。SSH 目录只读挂载，请只放入授权公钥。工作区和两种 shell 的历史记录保存在宿主机上。MySQL 和 NTP 默认不启动。
+默认使用 0 号设备。启动前可设置 `ASCEND_VISIBLE_DEVICES` 更换设备。容器以 `luciole`（1000:1000，免密 sudo）身份进入 `/work`，SSH 仅在 `127.0.0.1:8103` 接受公钥认证。SSH 目录只读挂载，请只放入授权公钥。工作区和两种 shell 的历史记录保存在宿主机上。MySQL 和 NTP 默认不启动。
+
+使用 `ssh -p 8103 luciole@127.0.0.1` 登录。沿用旧挂载时，请确保 UID 1000 可写工作区文件和历史文件，并拥有 SSH 目录和公钥列表（权限分别为 0700 和 0600）。
+
+附加组 `HwHiAiUser` 默认 GID 为 1001。启动前请核对宿主机所选 NPU 设备的数字组 ID。若不一致，将 `image.yml` 中的 `build_args.HWHIAI_GID` 改为设备组 ID 后重新构建（直接用 Docker 构建时传 `--build-arg HWHIAI_GID=<gid>`）。
 
 ## 模型工具
 
@@ -39,9 +47,9 @@ CANN 的 `op-compile-tool` 把标准库模块 `getopt`、`inspect` 和 `multipro
 
 - C++ 从 `$ASCEND_HOME_PATH/include` 引入 `acl/acl.h`，使用 `-L"$ASCEND_HOME_PATH/lib64" -lascendcl` 链接。正确配置设备后可在 Python 中导入 `acl`。
 - CMake 和 pkg-config 默认选择 `/opt/opencv/4.9` 中带 contrib 的 OpenCV 4.9.0。Python 使用对应的 `opencv-contrib-python` wheel。Noetic 的 C++ 桥接库 `cv_bridge` 和 `rosconsole_bridge` 位于 `/opt/ros/noetic`。
-- Qt 5 包含 Quick、Charts、Multimedia、SVG 和 WebEngine。SP4 在该架构上缺少 WebEngine RPM，构建时解包经过哈希校验的 Fedora 34 Qt 5.15.2 组件，旧版 ICU、re2 和 VPX 单独存放在 `/opt/qt-webengine`。WebEngine 仅用于编译可信应用，归档版 Chromium 不适合加载不可信内容。
+- Qt 5 包含 Quick、Charts、Multimedia、SVG 和 WebEngine。SP4 在该架构上缺少 WebEngine RPM，构建时解包 Fedora 34 Qt 5.15.2 组件，旧版 ICU、re2 和 VPX 单独存放在 `/opt/qt-webengine`。WebEngine 仅用于编译可信应用，归档版 Chromium 不适合加载不可信内容。
 - [RPM 清单](packages.txt) 包含 Boost、Eigen、PCL、Poco、FFmpeg、GStreamer、MySQL 和 PostgreSQL 开发库。OpenBLAS 和 LAPACK 提供原清单中 ATLAS 对应的数值计算接口。另从源码构建 pugixml、cpprestsdk、libpqxx、GStreamer Qt 和 x264 插件、Meld 与 Luciole 网络库。
-- 编译器搜索路径优先选择 GCC 12，另提供显式命令 `gcc-12` 和 `g++-12`。同时保留 CMake 4.3.2 与系统 CMake。root 开发环境包含 Zsh、Neovim、tmux、Git LFS、Clang、micromamba、uv、Ruff、ty 和 pre-commit。
+- 编译器搜索路径优先选择 GCC 12，另提供显式命令 `gcc-12` 和 `g++-12`。同时保留 CMake 4.3.2 与系统 CMake。`luciole` 开发环境包含 Zsh、Neovim、tmux、Git LFS、Clang、micromamba、uv、Ruff、ty 和 pre-commit。
 
 ## 验证
 
