@@ -53,6 +53,8 @@ CANN's `op-compile-tool` lists `getopt`, `inspect` and `multiprocessing` as inst
 
 ## Verification
 
+The build checks passwordless sudo as `luciole` before installing the developer shell.
+
 Follow the [native build instructions](../../README.md) with target `luciole-euler/cann8.5.0-910b-openeuler22.03-py3.11` on Linux ARM64. The required [CPU smoke](../_tests/smoke-euler.sh) tests SSH, the development stack, C++ linking, AMCT calibration and conversion of both floating-point and INT8 models. It cannot verify device execution.
 
 From the image directory on a compatible server, run the [hardware test](../_tests/npu-euler.sh) to load an OM with Python ACL and verify inference numerically.

@@ -53,6 +53,8 @@ CANN 的 `op-compile-tool` 把标准库模块 `getopt`、`inspect` 和 `multipro
 
 ## 验证
 
+构建时会在安装开发环境前以 `luciole` 身份检查免密 sudo。
+
 按[原生构建说明](../../README_zh.md)在 Linux ARM64 上构建 `luciole-euler/cann8.5.0-910b-openeuler22.03-py3.11`。[必需的 CPU 冒烟测试](../_tests/smoke-euler.sh)检查 SSH、开发环境、C++ 链接、AMCT 校准、浮点与 INT8 模型转换。设备执行需要单独验证。
 
 在兼容服务器的镜像目录运行[硬件测试](../_tests/npu-euler.sh)，通过 Python ACL 加载 OM 并核对推理结果。

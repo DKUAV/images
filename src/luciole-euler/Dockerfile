@@ -173,7 +173,8 @@ ARG HWHIAI_GID=1001
 RUN sed -i -e '/^apt-get /d' -e 's/^passwd --lock /usermod --lock /' /tmp/user.sh \
     && /tmp/user.sh --username luciole --uid 1000 --gid 1000 \
     && groupadd --gid "${HWHIAI_GID}" HwHiAiUser \
-    && usermod -aG HwHiAiUser luciole
+    && usermod -aG HwHiAiUser luciole \
+    && chmod 0400 /etc/shadow
 COPY --chmod=0755 vendor/image-kit/scripts/system/workspace.sh /tmp/workspace.sh
 RUN /tmp/workspace.sh --path /work --owner luciole
 
@@ -184,7 +185,8 @@ RUN sed -i -e '/^run_as_root apt-get /d' -e 's/run_as_root chsh /run_as_root use
 USER luciole
 ENV HOME=/home/luciole
 WORKDIR /home/luciole
-RUN touch "$HOME/.bashrc" && /tmp/devshell.sh --enabled true \
+RUN sudo -n test -r /etc/shadow \
+    && touch "$HOME/.bashrc" && /tmp/devshell.sh --enabled true \
     && nvim --headless "+Lazy load nvim-treesitter" \
         "+lua require('nvim-treesitter').install({'lua','vim','vimdoc','c','cpp','python','javascript'}):wait(300000)" +qa \
     && test -s "$HOME/.local/share/nvim/site/parser/cpp.so"
