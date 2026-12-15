@@ -155,31 +155,37 @@ assert_cmd "AMCT ACL" test -s "$ASCEND_TOOLKIT_HOME/lib64/libamctacl.so"
 assert_cmd "Compile both floating-point and calibrated INT8 models for Ascend910B3" compile_910b3
 
 header "Developer shell"
+assert_cmd "Default user is luciole" test "$(id -un)" = luciole
+assert_cmd "Developer home" test "$HOME" = /home/luciole
+assert_cmd "Writable workspace" test -w /work
+assert_cmd "Passwordless sudo" sudo -n test -r /etc/shadow
+assert_cmd_contains "NPU group membership" HwHiAiUser id -Gn
 for tool in git zsh nvim rg fd bat clangd cmake gcc-12 ruff ty uv pre-commit micromamba sheldon zoxide eza starship witr; do
     assert_cmd "$tool" "$tool" --version
 done
 assert_cmd "tmux" tmux -V
-assert_cmd "fzf" /root/.fzf/bin/fzf --version
-assert_cmd "Zsh restores CANN and Python" env -i HOME=/root PATH=/usr/bin:/bin zsh -lc \
+assert_cmd "fzf" "$HOME/.fzf/bin/fzf" --version
+assert_cmd "Zsh restores CANN and Python" env -i HOME="$HOME" PATH=/usr/bin:/bin zsh -lc \
     'test "$(command -v atc)" = /usr/local/bin/atc && python -c "import cv2, amct_onnx"'
 
 key_only_ssh_smoke() (
     local key_dir
     key_dir=$(mktemp -d) || exit 1
-    trap 'pkill -x sshd || true; : > /root/.ssh/authorized_keys; rm -rf -- "$key_dir"' EXIT
+    trap 'sudo -n pkill -x sshd || true; : > "$HOME/.ssh/authorized_keys"; rm -rf -- "$key_dir"' EXIT
     ssh-keygen -q -t ed25519 -N '' -f "${key_dir}/id_ed25519" || exit 1
-    : >/root/.ssh/authorized_keys || exit 1
+    : >"$HOME/.ssh/authorized_keys" || exit 1
     /usr/local/bin/euler-entrypoint true || exit 1
     local -a ssh_command=(ssh -n -F /dev/null -o BatchMode=yes -o ConnectTimeout=5 -o IdentitiesOnly=yes
         -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=${key_dir}/known_hosts"
-        -i "${key_dir}/id_ed25519" root@127.0.0.1)
+        -i "${key_dir}/id_ed25519" luciole@127.0.0.1)
     if "${ssh_command[@]}" true; then
         echo "SSH accepted an unauthorized key" >&2
         exit 1
     fi
-    cat "${key_dir}/id_ed25519.pub" >/root/.ssh/authorized_keys || exit 1
+    cat "${key_dir}/id_ed25519.pub" >"$HOME/.ssh/authorized_keys" || exit 1
     "${ssh_command[@]}" \
-        'test -r "${ASCEND_TOOLKIT_HOME}/lib64/libamctacl.so" && test "$(command -v atc)" = /usr/local/bin/atc && python -c "import cv2, amct_onnx"'
+        'id -Gn | grep -qw HwHiAiUser && sudo -n true &&
+         test -r "${ASCEND_TOOLKIT_HOME}/lib64/libamctacl.so" && test "$(command -v atc)" = /usr/local/bin/atc && python -c "import cv2, amct_onnx"'
 )
 
 header "Entrypoint and SSH"
@@ -188,6 +194,6 @@ assert_cmd "Entry point loads CANN with SSH disabled" \
     env -u ASCEND_TOOLKIT_HOME SSH_MODE=disabled /usr/local/bin/euler-entrypoint bash -s <<'BASH'
 test -r "${ASCEND_TOOLKIT_HOME}/lib64/libamctacl.so" && command -v atc
 BASH
-assert_cmd "Root can log in and use CANN after adding a key to a running container" key_only_ssh_smoke
+assert_cmd "luciole can log in and use CANN after adding a key to a running container" key_only_ssh_smoke
 
 smoke_summary

@@ -12,6 +12,7 @@ variants:
     image: openeuler/openeuler:22.03
     digest: sha256:3a32205b66ee48eb18d323b16ccee61abb95be342e45125c8519b36200023d80
   build_args:
+    HWHIAI_GID: "1001"
     SSH_MODE: key-only
   tests:
   - library: src/_tests/_lib.sh

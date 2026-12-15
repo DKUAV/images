@@ -68,7 +68,8 @@ All images use a shared entrypoint that starts `sshd` according to `SSH_MODE` be
 | --- | --- | --- | --- | --- |
 | `luciole-cuda-base` | `root` | Upstream default | `key-only` (`SSH_USER=luciole`) | Starts even without `authorized_keys`; add a public key to `/home/luciole/.ssh/authorized_keys`, or pass `SSH_MODE=password` + `SSH_PASSWORD_FILE`. |
 | `luciole-cuda-dev` / `runtime` | `luciole` (1000:1000) | `/home/luciole` | `key-only` (`SSH_USER=luciole`) | Root SSH disabled by default. |
-| Ascend images | `root` | `/root`, `/work` | `key-only` (`SSH_USER=root`) | Starts even without `authorized_keys`; add a public key before connecting. Root password SSH requires `SSH_MODE=password` + `SSH_PASSWORD_FILE`. |
+| `luciole-euler` | `luciole` (1000:1000) | `/home/luciole`, `/work` | `key-only` (`SSH_USER=luciole`) | Passwordless sudo and membership in `HwHiAiUser`. |
+| Other Ascend images | `root` | `/root`, `/work` | `key-only` (`SSH_USER=root`) | Starts even without `authorized_keys`; add a public key before connecting. Root password SSH requires `SSH_MODE=password` + `SSH_PASSWORD_FILE`. |
 
 Set `-e SSH_MODE=disabled` when you do not need SSH. See each image's README for ready-to-use `docker run` and `docker compose` examples.
 

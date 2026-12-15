@@ -14,17 +14,17 @@ services:
       - "127.0.0.1:8103:22"
     volumes:
       - ./mount:/work
-      - ./configs/zsh_history:/root/.zsh_history
-      - ./configs/bash_history:/root/.bash_history
+      - ./configs/zsh_history:/home/luciole/.zsh_history
+      - ./configs/bash_history:/home/luciole/.bash_history
       - type: bind
         source: "${SSH_CONFIG_DIR:-./secret}"
-        target: /root/.ssh
+        target: /home/luciole/.ssh
         read_only: true
         bind:
           create_host_path: false
     configs:
       - source: zsh-history
-        target: /root/.oh-my-zsh/custom/compose-history.zsh
+        target: /home/luciole/.oh-my-zsh/custom/compose-history.zsh
     command: sleep infinity
 
 configs:
