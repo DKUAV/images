@@ -1,0 +1,20 @@
+schema_version: 2
+name: luciole-euler
+description: Native ARM64 openEuler development and OM inference with CANN 8.5.0, Ascend910B3, OpenCV 4.9.0, Qt, ONNX and AMCT.
+dockerfile: src/luciole-euler/Dockerfile
+context: .
+platforms:
+- linux/arm64
+publish: true
+variants:
+- id: cann8.5.0-910b-openeuler22.03-py3.11
+  base:
+    image: openeuler/openeuler:22.03
+    digest: sha256:3a32205b66ee48eb18d323b16ccee61abb95be342e45125c8519b36200023d80
+  build_args:
+    SSH_MODE: key-only
+  tests:
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-euler.sh
+    policy: required
+    entrypoint: bash

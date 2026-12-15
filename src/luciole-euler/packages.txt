@@ -1,0 +1,14 @@
+gcc gcc-c++ gcc-gfortran gcc-toolset-12-gcc-c++ gcc-toolset-12-libstdc++ gcc-toolset-12-libatomic make cmake ninja-build pkgconf binutils file patch autoconf automake libtool
+zlib-devel bzip2-devel openssl-devel ncurses-devel sqlite-devel readline-devel tk-devel gdbm-devel xz-devel expat-devel libffi-devel util-linux-devel
+pciutils net-tools lapack-devel openblas-devel util-linux findutils wget numactl-libs libxml2 which xz shadow
+git git-lfs openssh-clients openssh-server sudo zsh vim-enhanced tmux screen cloc htop gdb graphviz iputils less acl man-db nfs-utils rsync tree zip unzip sysstat ntp zstd
+clang clang-tools-extra lldb gtest-devel gmock-devel libacl-devel boost-devel console-bridge-devel
+yaml-cpp-devel tinyxml-devel tinyxml2-devel protobuf-devel protobuf-compiler rapidjson-devel jsoncpp-devel eigen3-devel zeromq-devel cppzmq-devel poco pcl-devel gflags-devel glog-devel expect-devel libunwind-devel libcurl-devel
+mysql-server mysql mysql-devel libpq-devel
+qt5-qtbase-devel qt5-qtbase-gui qtchooser qt5-qtdeclarative-devel qt5-qtquickcontrols qt5-qtquickcontrols2-devel qt5-qtcharts qt5-qtcharts-devel qt5-qtsvg-devel qt5-qtmultimedia-devel qt5-qttools-devel fcitx-qt5-devel qt5-qtwebchannel-devel qt5-qtlocation-devel
+mesa-libGL-devel mesa-libEGL-devel dbus-x11 xorg-x11-xauth google-noto-sans-cjk-ttc-fonts wqy-zenhei-fonts pulseaudio
+libjpeg-turbo-devel libpng-devel libtiff-devel libwebp-devel ffmpeg ffmpeg-devel gstreamer1-devel gstreamer1-plugins-base-devel gstreamer1-plugins-good gstreamer1-plugins-good-gtk gstreamer1-plugins-bad-free gstreamer1-libav x264-devel
+ros-noetic-ros-comm python3-devel python3-numpy python3-empy python3-catkin_pkg python3-rospkg python3-pyyaml python3-setuptools python3-gobject gtk3-devel gtksourceview4-devel pygobject3-devel python3-cairo-devel itstool desktop-file-utils python3-cairo python3-dbus gettext intltool
+glibc-locale-archive diffutils procps-ng hostname openssl meson glib2-devel cmake-rpm-macros alsa-lib-devel libX11-devel libXext-devel libXcomposite libXdamage libXrandr libXtst libXScrnSaver libxkbcommon nss libdrm libxcb cups-libs libevent libvpx libicu libwebp libxml2-devel
+util-linux-user perl cpio rpm-build qt5-qtx11extras-devel qt5-qtgraphicaleffects libatomic snappy opus lcms2 libXcursor libXi
+libusbx-devel libv4l v4l-utils-devel libxslt libxkbcommon-devel libxkbcommon-x11 libglvnd-devel
