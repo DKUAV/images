@@ -148,7 +148,6 @@ ADD https://github.com/sharkdp/fd/releases/download/v10.3.0/fd-v10.3.0-aarch64-u
 ADD https://github.com/sharkdp/bat/releases/download/v0.25.0/bat-v0.25.0-aarch64-unknown-linux-musl.tar.gz /bat.tar.gz
 ADD https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-aarch64-unknown-linux-gnu.tar.gz /rg.tar.gz
 ADD https://github.com/tianon/gosu/releases/download/1.17/gosu-arm64 /gosu
-ADD https://ftp.gnu.org/gnu/parallel/parallel-20250522.tar.bz2 /parallel.tar.bz2
 
 FROM native AS development
 ENV PATH="/opt/python/bin:/usr/local/bin:${PATH}" PIP_DISABLE_PIP_VERSION_CHECK=1

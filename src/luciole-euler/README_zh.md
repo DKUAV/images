@@ -45,6 +45,7 @@ CANN 的 `op-compile-tool` 把标准库模块 `getopt`、`inspect` 和 `multipro
 
 ## 原生库和开发工具
 
+- 构建时依次从滑铁卢大学、GNU 镜像分发地址和华为云下载 GNU Parallel 20250522，每个来源最多尝试两次，解压前校验 SHA-256。
 - `/opt/compat/lib` 提供 `libonnxruntime.so.1.18.1`（CPU 版）、`libspdlog.so.1.11`（1.11.0）和 `libhiredis.so.1.0.0`（1.0.2）。AMCT 继续使用 Python 版 ONNX Runtime 1.16.0。
 - 已编译的 ARM64 程序可通过动态链接器缓存加载 `/opt/compat/lib` 下的 `libboost_*.so.1.65.0`（不含 Python、MPI 和并行图模块）和 `libconsole_bridge.so.0.4`（0.4.4）。新项目编译时仍使用系统开发包的头文件和链接库。
 - C++ 从 `$ASCEND_HOME_PATH/include` 引入 `acl/acl.h`，使用 `-L"$ASCEND_HOME_PATH/lib64" -lascendcl` 链接。正确配置设备后可在 Python 中导入 `acl`。

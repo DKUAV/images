@@ -183,6 +183,7 @@ for tool in git zsh nvim rg fd bat clangd cmake gcc-12 ruff ty uv pre-commit mic
     assert_cmd "$tool" "$tool" --version
 done
 assert_cmd "tmux" tmux -V
+assert_cmd_contains "GNU Parallel version" 20250522 /usr/local/bin/parallel --version
 assert_cmd "fzf" "$HOME/.fzf/bin/fzf" --version
 assert_cmd "Zsh restores CANN and Python" env -i HOME="$HOME" PATH=/usr/bin:/bin zsh -lc \
     'test "$(command -v atc)" = /usr/local/bin/atc && python -c "import cv2, amct_onnx"'
