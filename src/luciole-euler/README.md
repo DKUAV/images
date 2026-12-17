@@ -45,6 +45,7 @@ CANN's `op-compile-tool` lists `getopt`, `inspect` and `multiprocessing` as inst
 
 ## Native libraries and tools
 
+- `/opt/compat/lib` also provides `libonnxruntime.so.1.18.1` (CPU), `libspdlog.so.1.11` (1.11.0) and `libhiredis.so.1.0.0` (1.0.2). AMCT continues to use Python ONNX Runtime 1.16.0.
 - Existing ARM64 binaries can load `libboost_*.so.1.65.0` (excluding Python, MPI and parallel graph) and `libconsole_bridge.so.0.4` (0.4.4) from `/opt/compat/lib` through the loader cache. New builds keep the distribution headers and linker names.
 - Include `acl/acl.h` from `$ASCEND_HOME_PATH/include` and link `-L"$ASCEND_HOME_PATH/lib64" -lascendcl` for C++. Python ACL is available as `acl` on a configured host.
 - Native CMake and pkg-config select OpenCV 4.9.0 with contrib at `/opt/opencv/4.9`. Python uses the corresponding `opencv-contrib-python` wheel. The Noetic C++ bridges `cv_bridge` and `rosconsole_bridge` live under `/opt/ros/noetic`.
