@@ -8,6 +8,7 @@ id -Gn | grep -qw HwHiAiUser
 # shellcheck disable=SC1091
 source /etc/profile.d/ascend-dev.sh
 set -u
+npu-smi info -t board -i 0
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
