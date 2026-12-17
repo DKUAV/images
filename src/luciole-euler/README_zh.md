@@ -45,6 +45,7 @@ CANN 的 `op-compile-tool` 把标准库模块 `getopt`、`inspect` 和 `multipro
 
 ## 原生库和开发工具
 
+- `/opt/compat/lib` 提供 `libonnxruntime.so.1.18.1`（CPU 版）、`libspdlog.so.1.11`（1.11.0）和 `libhiredis.so.1.0.0`（1.0.2）。AMCT 继续使用 Python 版 ONNX Runtime 1.16.0。
 - 已编译的 ARM64 程序可通过动态链接器缓存加载 `/opt/compat/lib` 下的 `libboost_*.so.1.65.0`（不含 Python、MPI 和并行图模块）和 `libconsole_bridge.so.0.4`（0.4.4）。新项目编译时仍使用系统开发包的头文件和链接库。
 - C++ 从 `$ASCEND_HOME_PATH/include` 引入 `acl/acl.h`，使用 `-L"$ASCEND_HOME_PATH/lib64" -lascendcl` 链接。正确配置设备后可在 Python 中导入 `acl`。
 - CMake 和 pkg-config 默认选择 `/opt/opencv/4.9` 中带 contrib 的 OpenCV 4.9.0。Python 使用对应的 `opencv-contrib-python` wheel。Noetic 的 C++ 桥接库 `cv_bridge` 和 `rosconsole_bridge` 位于 `/opt/ros/noetic`。

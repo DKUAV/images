@@ -207,6 +207,9 @@ RUN mkdir -p /etc/ssh/sshd_config.d \
     && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 
 FROM scratch AS compat-sources
+ADD https://github.com/microsoft/onnxruntime/releases/download/v1.18.1/onnxruntime-linux-aarch64-1.18.1.tgz /onnxruntime.tgz
+ADD https://codeload.github.com/gabime/spdlog/tar.gz/refs/tags/v1.11.0 /spdlog.tar.gz
+ADD https://codeload.github.com/redis/hiredis/tar.gz/refs/tags/v1.0.2 /hiredis.tar.gz
 ADD https://archives.boost.io/release/1.65.0/source/boost_1_65_0.tar.bz2 /boost.tar.bz2
 ADD https://codeload.github.com/ros/console_bridge/tar.gz/refs/tags/0.4.4 /console_bridge.tar.gz
 

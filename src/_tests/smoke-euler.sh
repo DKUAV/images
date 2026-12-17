@@ -125,7 +125,12 @@ from pathlib import Path
 directory = Path("/opt/compat/lib")
 names = {path.name for path in directory.glob("libboost_*.so.1.65.0")}
 assert {"libboost_system.so.1.65.0", "libboost_filesystem.so.1.65.0"} <= names
-for name in sorted(names | {"libconsole_bridge.so.0.4"}):
+for name in sorted(names | {
+    "libconsole_bridge.so.0.4",
+    "libonnxruntime.so.1.18.1",
+    "libspdlog.so.1.11",
+    "libhiredis.so.1.0.0",
+}):
     ctypes.CDLL(name)
 '
 assert_cmd "Driver library search paths" bash -c '
