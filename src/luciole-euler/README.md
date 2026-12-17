@@ -45,6 +45,7 @@ CANN's `op-compile-tool` lists `getopt`, `inspect` and `multiprocessing` as inst
 
 ## Native libraries and tools
 
+- Existing ARM64 binaries can load `libboost_*.so.1.65.0` (excluding Python, MPI and parallel graph) and `libconsole_bridge.so.0.4` (0.4.4) from `/opt/compat/lib` through the loader cache. New builds keep the distribution headers and linker names.
 - Include `acl/acl.h` from `$ASCEND_HOME_PATH/include` and link `-L"$ASCEND_HOME_PATH/lib64" -lascendcl` for C++. Python ACL is available as `acl` on a configured host.
 - Native CMake and pkg-config select OpenCV 4.9.0 with contrib at `/opt/opencv/4.9`. Python uses the corresponding `opencv-contrib-python` wheel. The Noetic C++ bridges `cv_bridge` and `rosconsole_bridge` live under `/opt/ros/noetic`.
 - Qt 5 includes Quick, Charts, Multimedia, SVG and WebEngine. SP4 lacks native WebEngine RPMs for this architecture. The build extracts Fedora 34 Qt 5.15.2 packages and keeps their legacy ICU, re2 and VPX libraries in `/opt/qt-webengine`. Use WebEngine for compiling trusted applications only. Its archived Chromium is unsuitable for untrusted content.
@@ -57,7 +58,9 @@ The build checks passwordless sudo as `luciole` before installing the developer 
 
 Follow the [native build instructions](../../README.md) with target `luciole-euler/cann8.5.0-910b-openeuler22.03-py3.11` on Linux ARM64. The required [CPU smoke](../_tests/smoke-euler.sh) tests SSH, the development stack, C++ linking, AMCT calibration and conversion of both floating-point and INT8 models. It cannot verify device execution.
 
-From the image directory on a compatible server, run the [hardware test](../_tests/npu-euler.sh) to load an OM with Python ACL and verify inference numerically.
+From the image directory on a compatible server, run the [hardware test](../_tests/npu-euler.sh) to query board 0 with `npu-smi info -t board -i 0`, load an OM with Python ACL and verify inference numerically.
+
+The loader searches `/usr/local/Ascend/driver/lib64` and its `common` and `driver` subdirectories. If `libc_sec.so` is missing, run `find /usr/local/Ascend/driver -name libc_sec.so` on the host and in the container. Check the Ascend runtime mounts if only the host has the library.
 
 ```bash
 docker compose exec -T app bash < ../_tests/npu-euler.sh

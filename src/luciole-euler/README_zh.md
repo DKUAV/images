@@ -45,6 +45,7 @@ CANN 的 `op-compile-tool` 把标准库模块 `getopt`、`inspect` 和 `multipro
 
 ## 原生库和开发工具
 
+- 已编译的 ARM64 程序可通过动态链接器缓存加载 `/opt/compat/lib` 下的 `libboost_*.so.1.65.0`（不含 Python、MPI 和并行图模块）和 `libconsole_bridge.so.0.4`（0.4.4）。新项目编译时仍使用系统开发包的头文件和链接库。
 - C++ 从 `$ASCEND_HOME_PATH/include` 引入 `acl/acl.h`，使用 `-L"$ASCEND_HOME_PATH/lib64" -lascendcl` 链接。正确配置设备后可在 Python 中导入 `acl`。
 - CMake 和 pkg-config 默认选择 `/opt/opencv/4.9` 中带 contrib 的 OpenCV 4.9.0。Python 使用对应的 `opencv-contrib-python` wheel。Noetic 的 C++ 桥接库 `cv_bridge` 和 `rosconsole_bridge` 位于 `/opt/ros/noetic`。
 - Qt 5 包含 Quick、Charts、Multimedia、SVG 和 WebEngine。SP4 在该架构上缺少 WebEngine RPM，构建时解包 Fedora 34 Qt 5.15.2 组件，旧版 ICU、re2 和 VPX 单独存放在 `/opt/qt-webengine`。WebEngine 仅用于编译可信应用，归档版 Chromium 不适合加载不可信内容。
@@ -57,7 +58,9 @@ CANN 的 `op-compile-tool` 把标准库模块 `getopt`、`inspect` 和 `multipro
 
 按[原生构建说明](../../README_zh.md)在 Linux ARM64 上构建 `luciole-euler/cann8.5.0-910b-openeuler22.03-py3.11`。[必需的 CPU 冒烟测试](../_tests/smoke-euler.sh)检查 SSH、开发环境、C++ 链接、AMCT 校准、浮点与 INT8 模型转换。设备执行需要单独验证。
 
-在兼容服务器的镜像目录运行[硬件测试](../_tests/npu-euler.sh)，通过 Python ACL 加载 OM 并核对推理结果。
+在兼容服务器的镜像目录运行[硬件测试](../_tests/npu-euler.sh)，先执行 `npu-smi info -t board -i 0` 查询 0 号板卡，再通过 Python ACL 加载 OM 并核对推理结果。
+
+动态链接器会搜索 `/usr/local/Ascend/driver/lib64` 及其 `common` 和 `driver` 子目录。如果仍缺少 `libc_sec.so`，请分别在宿主机和容器内执行 `find /usr/local/Ascend/driver -name libc_sec.so`。如果仅宿主机有该文件，请检查 Ascend 容器运行时的驱动挂载。
 
 ```bash
 docker compose exec -T app bash < ../_tests/npu-euler.sh

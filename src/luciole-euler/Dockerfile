@@ -206,6 +206,14 @@ RUN mkdir -p /etc/ssh/sshd_config.d \
     && /tmp/ssh.sh --user luciole --mode "${SSH_MODE}" \
     && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
 
+FROM scratch AS compat-sources
+ADD https://archives.boost.io/release/1.65.0/source/boost_1_65_0.tar.bz2 /boost.tar.bz2
+ADD https://codeload.github.com/ros/console_bridge/tar.gz/refs/tags/0.4.4 /console_bridge.tar.gz
+
+FROM system AS compat
+COPY --chmod=0755 src/luciole-euler/install-compat.sh /tmp/install-compat.sh
+RUN --mount=type=bind,from=compat-sources,target=/sources /tmp/install-compat.sh
+
 FROM scratch AS cann-installers
 ADD https://ascend-repo.obs.cn-east-2.myhuaweicloud.com/CANN/CANN%208.5.0/Ascend-cann-toolkit_8.5.0_linux-aarch64.run /toolkit.run
 ADD https://ascend-repo.obs.cn-east-2.myhuaweicloud.com/CANN/CANN%208.5.0/Ascend-cann-910b-ops_8.5.0_linux-aarch64.run /910b-ops.run
@@ -225,6 +233,11 @@ RUN --mount=type=bind,from=models,source=/tmp/amct_acl,target=/tmp/amct_acl \
     bash /tmp/amct_acl/cann-amct_acl_8.5.0_linux-aarch64.run --quiet --run \
         --install-path=/usr/local/Ascend
 
+COPY --from=compat /opt/compat/lib /opt/compat/lib
+RUN echo /opt/compat/lib > /etc/ld.so.conf.d/euler-compat.conf && ldconfig
+
+# The Ascend runtime mounts these driver directories after the image is built.
+ENV LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/common:/usr/local/Ascend/driver/lib64/driver"
 COPY --chmod=0755 vendor/image-kit/scripts/integrations/ascend-environment.sh /tmp/ascend-environment.sh
 RUN /tmp/ascend-environment.sh \
     && printf '%s\n' 'export PATH="/opt/python/bin:/usr/local/bin:$PATH"' \
