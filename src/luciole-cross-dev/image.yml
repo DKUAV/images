@@ -1,6 +1,6 @@
 schema_version: 2
 name: luciole-cross-dev
-description: Ubuntu 20.04 development with CPU OpenCV and ONNX Runtime, Focal and Bionic ARM64 SDKs, and a CANN 8.5.0 variant for Ascend 310B.
+description: Ubuntu 20.04 development with CPU OpenCV and ONNX Runtime, Ubuntu 18.04/20.04/22.04 and openEuler 22.03 ARM64 SDKs, and a CANN 8.5.0 variant for Ascend 310B.
 dockerfile: src/luciole-cross-dev/Dockerfile
 context: .
 platforms:
@@ -25,6 +25,10 @@ variants:
     script: src/_tests/smoke-cpu-dev.sh
     inputs:
     - src/_tests/cpu-dev-onnx.sh
+    policy: required
+    entrypoint: image
+  - library: src/_tests/_lib.sh
+    script: src/_tests/smoke-cross-cpu-only.sh
     policy: required
     entrypoint: image
 - id: cann8.5.0-310b-ubuntu20.04

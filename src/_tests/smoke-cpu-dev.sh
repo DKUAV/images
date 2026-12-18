@@ -123,8 +123,8 @@ if(CMAKE_CROSSCOMPILING)
   target_link_libraries(gtest_probe PRIVATE GTest::gtest_main)
   if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
     target_link_libraries(gtest_probe PRIVATE stdc++fs)
-    target_link_options(gtest_probe PRIVATE "-Wl,-Map,${CMAKE_BINARY_DIR}/gtest_probe.map")
   endif()
+  target_link_options(gtest_probe PRIVATE "-Wl,-Map,${CMAKE_BINARY_DIR}/gtest_probe.map")
 endif()
 CMAKE
 }
@@ -228,6 +228,26 @@ bionic_gcc7_smoke() {
         bionic_elf_abi bionic-gcc7/vision
 }
 
+target_cpp_smoke() {
+    local profile=$1 sysroot=/opt/cross/sysroots/${1%-gcc*}
+    cmake -S . -B "$profile" -G Ninja \
+        "-DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/$profile.cmake" \
+        -DCMAKE_SKIP_RPATH=ON &&
+        cmake --build "$profile" --target vision gtest_probe &&
+        readelf -h "$profile/vision" | grep 'Machine:.*AArch64' &&
+        readelf -d "$profile/vision" | grep -F 'Shared library: [libopencv_core.so.409]' &&
+        readelf -h "$profile/gtest_probe" | grep 'Machine:.*AArch64' || return 1
+    if [[ $profile == ubuntu20.04-* ]]; then
+        grep '^/opt/opencv/aarch64/' "$profile/opencv-config.txt" &&
+            grep -E "LOAD .*/usr/aarch64-linux-gnu/lib/libc[.]so[.]6" "$profile/gtest_probe.map"
+    else
+        grep -F "$sysroot/opt/third_party/opencv/" "$profile/opencv-config.txt" &&
+            grep -F "$sysroot/opt/third_party/googletest/" "$profile/gtest-config.txt" &&
+            grep -E "LOAD $sysroot/.*/libc[.]so[.]6" "$profile/gtest_probe.map" &&
+            grep -F "LOAD $sysroot/" "$profile/gtest_probe.map" | grep -F 'libstdc++.so'
+    fi
+}
+
 ssh_smoke() {
     ssh-keygen -q -t ed25519 -N '' -f "$work_dir/id_ed25519" &&
         cat "$work_dir/id_ed25519.pub" >> "$HOME/.ssh/authorized_keys" &&
@@ -249,6 +269,10 @@ assert_cmd "Native OpenCV 4.9 and contrib libraries resolve their dependencies" 
 assert_cmd "CMake cross-links ARM64 GoogleTest, OpenCV, and ONNX Runtime" cross_cpp_smoke
 assert_cmd "Bionic GCC 8.4 links AArch64 probes against Bionic OpenCV, GoogleTest, and glibc" bionic_cpp_smoke
 assert_cmd "Bionic GCC 7.5 links AArch64 OpenCV against the shared Bionic sysroot" bionic_gcc7_smoke
+
+for profile in ubuntu20.04-aarch64-gcc9 ubuntu22.04-aarch64-gcc11 openeuler22.03-aarch64-gcc10; do
+    assert_cmd "$profile links ARM64 OpenCV and GoogleTest" target_cpp_smoke "$profile"
+done
 
 header "Developer environment"
 assert_cmd "Native Boost and console_bridge link and run" boost_console_bridge_smoke

@@ -88,6 +88,68 @@ RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.g
         /opt/cross/targets/ascend310b4.cmake /opt/third_party/googletest
 COPY --from=bionic-gcc7-packages /opt/cross/ /opt/cross/
 
+FROM scratch AS jammy-packages
+ADD --checksum=sha256:50cdef6c5baddaa00f60502cc8b59cc11065306ae575ad2f51e412a9b2a90364 \
+    https://developer.arm.com/-/media/Files/downloads/gnu/11.3.rel1/binrel/arm-gnu-toolchain-11.3.rel1-x86_64-aarch64-none-linux-gnu.tar.xz /ubuntu22.04-aarch64.tar.xz
+ADD --checksum=sha256:b1206b51690a810efc701e1d311e0ac5fd9a9f0f8e216585362512d805d261af \
+    https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6_2.35-0ubuntu3_arm64.deb /
+ADD --checksum=sha256:2f254d6e843e413d549f407362885171c285f08383bb7e9392da855810ff78fd \
+    https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6-dev_2.35-0ubuntu3_arm64.deb /
+ADD --checksum=sha256:b6e9a39b0ef3302053734e3a5e52ef12151566bb42d625feab7a502b3071c13b \
+    https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-12/libgcc-s1_12-20220319-1ubuntu1_arm64.deb /
+ADD --checksum=sha256:4ee878910f92c6ecf70ad61cb4377502713dbb2315bba855d18c5ea751f9ec77 \
+    https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-11/libstdc++-11-dev_11.2.0-19ubuntu1_arm64.deb /
+ADD --checksum=sha256:d9903f1cf4e3c0a74e0bd2f7c65e673c104833cfaaab370d3f2114ffd06728f3 \
+    https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-12/libstdc++6_12-20220319-1ubuntu1_arm64.deb /
+ADD --checksum=sha256:ffbdfcd181d87b92c108cb49ca20e152c0688825b5a1aac9ecbc63391b348aeb \
+    https://ports.ubuntu.com/ubuntu-ports/pool/main/l/linux/linux-libc-dev_5.15.0-25.25_arm64.deb /
+
+FROM scratch AS euler-packages
+ADD --checksum=sha256:1e33d53dea59c8de823bbdfe0798280bdcd138636c7060da9d77a97ded095a84 \
+    https://developer.arm.com/-/media/Files/downloads/gnu-a/10.3-2021.07/binrel/gcc-arm-10.3-2021.07-x86_64-aarch64-none-linux-gnu.tar.xz /openeuler22.03-aarch64.tar.xz
+ADD --checksum=sha256:b8d70d582b2a80602aa2c9f7d7aae93a7b8ae49449711fad8c58c3c96febd80b \
+    https://repo.openeuler.org/openEuler-22.03-LTS-SP4/OS/aarch64/Packages/glibc-2.34-152.oe2203sp4.aarch64.rpm /
+ADD --checksum=sha256:e73d625be2564361be77f52950f2855ac9ad99d022b91bda1293ede396739468 \
+    https://repo.openeuler.org/openEuler-22.03-LTS-SP4/OS/aarch64/Packages/glibc-devel-2.34-152.oe2203sp4.aarch64.rpm /
+ADD --checksum=sha256:f763e6af5e7bb2cdc740540a6f5140948289710480de4e89899c623e0f1f5206 \
+    https://repo.openeuler.org/openEuler-22.03-LTS-SP4/OS/aarch64/Packages/kernel-headers-5.10.0-216.0.0.115.oe2203sp4.aarch64.rpm /
+ADD --checksum=sha256:d29c6d4eaa59cb0df6dc7eb036de1b9206e49e5898dffc9206edacaa5891b83d \
+    https://repo.openeuler.org/openEuler-22.03-LTS-SP4/OS/aarch64/Packages/libgcc-10.3.1-62.oe2203sp4.aarch64.rpm /
+ADD --checksum=sha256:8d1cee417cde7fefc8adc65916254e5d8908fe1570b81c188b98a9cfd01aafd0 \
+    https://repo.openeuler.org/openEuler-22.03-LTS-SP4/OS/aarch64/Packages/libstdc%2B%2B-10.3.1-62.oe2203sp4.aarch64.rpm /
+ADD --checksum=sha256:5a572907786fb62cdb67cdb692f3c16615cafabdfe92d1675213133b71088972 \
+    https://repo.openeuler.org/openEuler-22.03-LTS-SP4/OS/aarch64/Packages/libstdc%2B%2B-devel-10.3.1-62.oe2203sp4.aarch64.rpm /
+
+FROM sdk-tools AS arm-sdk-tools
+RUN apt-get update && apt-get install -y --no-install-recommends libarchive-tools xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY --chmod=0755 src/luciole-cross-dev/assemble-arm-sdk.sh /tmp/assemble-arm-sdk.sh
+COPY src/luciole-cross-dev/arm-gnu.cmake /opt/cross/targets/arm-gnu.cmake
+COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
+COPY --chmod=0755 src/luciole-cross-dev/build-gtest-arm64.sh /tmp/build-gtest-arm64.sh
+
+FROM arm-sdk-tools AS jammy-sdk
+RUN --network=none --mount=type=bind,from=jammy-packages,target=/packages \
+    /tmp/assemble-arm-sdk.sh ubuntu22.04-aarch64 aarch64-linux-gnu-gcc11
+COPY src/luciole-cross-dev/ubuntu22.04-aarch64-gcc11.cmake /opt/cross/targets/ubuntu22.04-aarch64-gcc11.cmake
+RUN --network=none --mount=type=bind,from=opencv-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
+    DESTDIR=/opt/cross/sysroots/ubuntu22.04-aarch64 /tmp/build-opencv-arm64.sh \
+        /opt/cross/targets/ubuntu22.04-aarch64-gcc11.cmake /opt/third_party/opencv
+RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.gz,target=/tmp/googletest.tar.gz \
+    DESTDIR=/opt/cross/sysroots/ubuntu22.04-aarch64 /tmp/build-gtest-arm64.sh \
+        /opt/cross/targets/ubuntu22.04-aarch64-gcc11.cmake /opt/third_party/googletest
+
+FROM arm-sdk-tools AS euler-sdk
+RUN --network=none --mount=type=bind,from=euler-packages,target=/packages \
+    /tmp/assemble-arm-sdk.sh openeuler22.03-aarch64 aarch64-linux-gnu-openeuler-gcc10
+COPY src/luciole-cross-dev/openeuler22.03-aarch64-gcc10.cmake /opt/cross/targets/openeuler22.03-aarch64-gcc10.cmake
+RUN --network=none --mount=type=bind,from=opencv-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
+    DESTDIR=/opt/cross/sysroots/openeuler22.03-aarch64 /tmp/build-opencv-arm64.sh \
+        /opt/cross/targets/openeuler22.03-aarch64-gcc10.cmake /opt/third_party/opencv
+RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.gz,target=/tmp/googletest.tar.gz \
+    DESTDIR=/opt/cross/sysroots/openeuler22.03-aarch64 /tmp/build-gtest-arm64.sh \
+        /opt/cross/targets/openeuler22.03-aarch64-gcc10.cmake /opt/third_party/googletest
+
 FROM cross-tools AS cpu-tools
 COPY --chmod=0755 vendor/image-kit/scripts/dev/dev-tools.sh /tmp/scripts/dev-tools.sh
 RUN /tmp/scripts/dev-tools.sh
@@ -174,6 +236,11 @@ FROM cpu-tools AS cpu
 COPY --from=opencv-amd64 /opt/opencv/4.9 /opt/opencv/4.9
 COPY --from=gtest-arm64 /opt/gtest/aarch64 /opt/gtest/aarch64
 COPY --from=bionic-sdk /opt/cross/ /opt/cross/
+COPY --from=jammy-sdk /opt/cross/ /opt/cross/
+COPY --from=euler-sdk /opt/cross/ /opt/cross/
+COPY src/luciole-cross-dev/ubuntu20.04-aarch64-gcc9.cmake /opt/cross/targets/ubuntu20.04-aarch64-gcc9.cmake
+COPY --chmod=0755 src/luciole-cross-dev/link-ubuntu-sdk.sh /tmp/link-ubuntu-sdk.sh
+RUN /tmp/link-ubuntu-sdk.sh && rm /tmp/link-ubuntu-sdk.sh
 COPY --chmod=0755 vendor/image-kit/scripts/system/finalize-mirror.sh /tmp/scripts/finalize-mirror.sh
 # Register the native SDK under CMake and pkg-config's standard /usr/local search paths.
 RUN printf '%s\n' 'export PATH="/opt/dev/bin:$PATH"' > /etc/profile.d/luciole-development.sh \
@@ -220,12 +287,12 @@ COPY --chmod=0755 src/luciole-cross-dev/install-cann.sh /tmp/install-cann.sh
 RUN --network=none --mount=type=bind,from=cann-packages,source=/cann-toolkit.run,target=/tmp/cann-toolkit.run \
     --mount=type=bind,from=cann-packages,source=/cann-310b-ops.run,target=/tmp/cann-310b-ops.run \
     /tmp/install-cann.sh && rm /tmp/install-cann.sh
-# Stage AscendCL build inputs at the published Toolkit paths inside the Bionic sysroot.
-RUN cann_root=/opt/cross/sysroots/ubuntu18.04-aarch64/usr/local/Ascend/cann \
-    && mkdir -p "${cann_root}" \
-    && cp -RL /usr/local/Ascend/cann/include "${cann_root}/include" \
-    && install -D -m 0644 /usr/local/Ascend/cann/devlib/aarch64/libascendcl.so \
-        "${cann_root}/devlib/aarch64/libascendcl.so"
+# Share only the target headers and linker stub across the four sysroots.
+RUN for root in /opt/cross/sysroots/*-aarch64; do \
+        mkdir -p "$root/usr/local/Ascend/cann/devlib/aarch64" && \
+        ln -s /usr/local/Ascend/cann/include "$root/usr/local/Ascend/cann/include" && \
+        ln -s /usr/local/Ascend/cann/devlib/aarch64/libascendcl.so "$root/usr/local/Ascend/cann/devlib/aarch64/" || exit 1; \
+    done
 COPY --chmod=0755 src/luciole-cross-dev/atc.sh /usr/local/bin/atc
 
 ARG USERNAME=luciole

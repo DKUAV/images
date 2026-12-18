@@ -53,6 +53,14 @@ assert_cmd "CMake cross-links an ARM64 AscendCL application" cross_link_acl \
 assert_cmd "Bionic GCC cross-links against the AscendCL stub in its sysroot" cross_link_acl \
     bionic /opt/cross/targets/ascend310b4.cmake \
     /opt/cross/sysroots/ubuntu18.04-aarch64/usr/local/Ascend/cann
+for profile in ubuntu18.04-aarch64-gcc7 ubuntu18.04-aarch64-gcc8 ubuntu20.04-aarch64-gcc9 \
+        ubuntu22.04-aarch64-gcc11 openeuler22.03-aarch64-gcc10; do
+    sdk=/opt/cross/sysroots/${profile%-gcc*}/usr/local/Ascend/cann
+    for input in include devlib/aarch64/libascendcl.so; do
+        assert_cmd "$profile shares $input" test "$sdk/$input" -ef "/usr/local/Ascend/cann/$input"
+    done
+    assert_cmd "$profile links AscendCL" cross_link_acl "$profile" "/opt/cross/targets/$profile.cmake" "$sdk"
+done
 assert_cmd "ATC Python dependencies resolve consistently" /opt/cann-python/bin/python -m pip check
 assert_cmd_contains "Developer Python remains active after ATC" /opt/dev/bin/python3 command -v python3
 

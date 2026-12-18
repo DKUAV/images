@@ -59,6 +59,27 @@ docker build --platform linux/amd64 -f src/luciole-cross-dev/Dockerfile \
 
 ## ARM64 交叉编译
 
+两版均提供五个 CMake 入口和四套 ARM64 sysroot。下表文件均位于 `/opt/cross/targets/`。每次切换目标时请使用新构建目录。
+
+| 目标系统 | glibc | GCC | 工具链文件 |
+| --- | --- | --- | --- |
+| Ubuntu 18.04 | 2.27 | 7.5 | `ubuntu18.04-aarch64-gcc7.cmake` |
+| Ubuntu 18.04 | 2.27 | 8.4 | `ubuntu18.04-aarch64-gcc8.cmake` |
+| Ubuntu 20.04 | 2.31 | 9 | `ubuntu20.04-aarch64-gcc9.cmake` |
+| Ubuntu 22.04 | 2.35 | 11.3.1 | `ubuntu22.04-aarch64-gcc11.cmake` |
+| openEuler 22.03 LTS SP4 | 2.34 | 10.3.1 | `openeuler22.03-aarch64-gcc10.cmake` |
+
+```bash
+target=ubuntu22.04-aarch64-gcc11
+cmake -S . -B "build-$target" -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="/opt/cross/targets/$target.cmake"
+cmake --build "build-$target"
+```
+
+`/opt/cross/toolchains/` 存放编译器，`/opt/cross/sysroots/` 按系统版本和架构组织。Ubuntu 20.04 通过符号链接复用已安装的交叉编译包和 SDK。Ubuntu 22.04 和 openEuler 使用 Arm GNU 编译器和各自发行版的 ARM64 开发包，分别编译 OpenCV 4.9.0 和 GoogleTest 1.10.0。C++17 项目应显式设置语言标准。
+
+原有 Ubuntu 20.04 入口仍可使用。
+
 ```bash
 cmake -S . -B build-arm64 -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/aarch64-linux-gnu.cmake
@@ -88,12 +109,15 @@ cmake --build build-bionic
 
 内置 sysroot 按软件包的路径放置 Bionic ARM64 运行库和开发文件。需要板卡专用 sysroot 时，使用该板的根文件系统和配套开发 SDK，保留实际安装路径，并将组装后的目录传给 `CMAKE_SYSROOT`。新增 sysroot 时用板端操作系统版本和架构命名，厂商 SDK 版本影响兼容性时也纳入标识。
 
+以下为 Ubuntu 18.04 的目录节选。
+
 ```text
 /opt/cross/
 ├── toolchains/                       # 在构建机上运行的交叉编译工具
 │   ├── aarch64-linux-gnu/             # Bionic 的 GCC、G++ 8.4、binutils 及配套文件
 │   └── aarch64-linux-gnu-gcc7/        # Bionic 的 GCC、G++ 7.5、binutils 及配套文件
 ├── targets/                          # CMake 配置时选用的工具链文件
+│   ├── ubuntu18.04-aarch64-gcc8.cmake
 │   ├── ascend310b4.cmake              # 310B4 使用 GCC 8.4
 │   ├── ubuntu18.04-aarch64-gcc7.cmake # Ubuntu 18.04 ARM64 使用 GCC 7.5
 │   └── bionic-aarch64.cmake           # 共用的 sysroot 和依赖搜索设置
@@ -112,7 +136,7 @@ cmake --build build-bionic
                 └── googletest/       # 单测用头文件、静态库和 CMake 包配置
 ```
 
-CANN 变体将配套的 AscendCL 头文件和 ARM64 链接桩放到 Bionic sysroot 内的 `/usr/local/Ascend/cann`。项目需要显式指定 AscendCL 路径时，使用 sysroot 在该前缀下的 `include/` 和 `devlib/aarch64/libascendcl.so`。上板运行使用板端安装的 CANN Runtime。[CANN 安装指南](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0008.html)
+仅 CANN 版安装一套 CANN。四套 sysroot 都通过符号链接共用 AscendCL 头文件和 ARM64 链接桩，入口位于各自的 `/usr/local/Ascend/cann`。项目需要显式指定 AscendCL 路径时，使用 sysroot 在该前缀下的 `include/` 和 `devlib/aarch64/libascendcl.so`。上板运行使用板端安装的 CANN Runtime。[CANN 安装指南](https://www.hiascend.com/doc_center/source/zh/canncommercial/850/softwareinst/instg/instg_0008.html)
 
 OpenCV 和 GoogleTest 的位置取决于所用目标包。依赖由发行版提供时，保留其原安装路径。为 SDK 自行编译的依赖可以安装到 sysroot 内的 `/usr/local`，也可以像上图一样在 `/opt/third_party` 下为每个包指定前缀。目标 CMake 文件按实际安装位置查找这些包。
 
@@ -130,4 +154,4 @@ atc --model=model.onnx --framework=5 --output=model-310b --soc_version="$SOC"
 
 动态输入可提供输入形状或相应的 ATC 动态形状参数。生成的 OM 应配合与目标 SoC 兼容的 CANN Runtime、驱动与固件使用。 [ATC SoC 参数](https://www.hiascend.com/document/detail/en/canncommercial/850/devaids/atctool/atlasatcparam_16_0036.html)
 
-两版必过烟测均覆盖 SSH、开发工具、原生库及 CPU 推理和 Focal ARM64 SDK。Bionic 烟测用 GCC 8.4 交叉链接 OpenCV 和 GoogleTest，用 GCC 7.5 交叉链接 OpenCV，并检查链接时使用的 glibc 路径和 ELF 对 glibc、libstdc++ 的版本要求。CANN 版还验证生成 `Ascend310B4` OM，并用 Focal 和 Bionic GCC 8.4 工具链交叉链接 AscendCL。部署验收要在实际目标板运行 ARM64 应用和 OM。
+两版必过烟测均覆盖 SSH、开发工具、原生库及 CPU 推理和 Focal ARM64 SDK。Ubuntu 22.04 和 openEuler 均检查 OpenCV、GoogleTest 及系统库的链接路径。Bionic 烟测用 GCC 8.4 交叉链接 OpenCV 和 GoogleTest，用 GCC 7.5 交叉链接 OpenCV，并检查链接时使用的 glibc 路径和 ELF 对 glibc、libstdc++ 的版本要求。CANN 版还验证生成 `Ascend310B4` OM，并用全部五套工具链交叉链接 AscendCL。部署验收要在实际目标板运行 ARM64 应用和 OM。
