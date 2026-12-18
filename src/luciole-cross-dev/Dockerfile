@@ -23,11 +23,11 @@ FROM bionic-base AS bionic-packages
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates binutils-aarch64-linux-gnu gcc-8-aarch64-linux-gnu g++-8-aarch64-linux-gnu
 COPY --chmod=0755 src/luciole-cross-dev/assemble-bionic-sdk.sh /tmp/assemble-bionic-sdk.sh
-RUN /tmp/assemble-bionic-sdk.sh 8 /opt/cross/toolchains/aarch64-linux-gnu \
+RUN /tmp/assemble-bionic-sdk.sh 8 /opt/cross/toolchains/aarch64-linux-gnu-gcc8 \
     /opt/cross/sysroots/ubuntu18.04-aarch64
-COPY --chmod=0755 src/luciole-cross-dev/bionic-tool.sh /opt/cross/toolchains/aarch64-linux-gnu/bin/aarch64-linux-gnu-gcc
+COPY --chmod=0755 src/luciole-cross-dev/bionic-tool.sh /opt/cross/toolchains/aarch64-linux-gnu-gcc8/bin/aarch64-linux-gnu-gcc
 COPY src/luciole-cross-dev/bionic-aarch64.cmake /opt/cross/targets/bionic-aarch64.cmake
-COPY src/luciole-cross-dev/ascend310b4.cmake /opt/cross/targets/ascend310b4.cmake
+COPY src/luciole-cross-dev/ubuntu18.04-aarch64-gcc8.cmake /opt/cross/targets/ubuntu18.04-aarch64-gcc8.cmake
 
 FROM bionic-base AS bionic-gcc7-packages
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -81,11 +81,11 @@ COPY --from=bionic-packages /opt/cross/ /opt/cross/
 COPY --chmod=0755 src/luciole-cross-dev/build-opencv-arm64.sh /tmp/build-opencv-arm64.sh
 RUN --network=none --mount=type=bind,from=opencv-sources,source=/opencv-4.9.0.tar.gz,target=/tmp/opencv-4.9.0.tar.gz \
     DESTDIR=/opt/cross/sysroots/ubuntu18.04-aarch64 /tmp/build-opencv-arm64.sh \
-        /opt/cross/targets/ascend310b4.cmake /opt/third_party/opencv
+        /opt/cross/targets/ubuntu18.04-aarch64-gcc8.cmake /opt/third_party/opencv
 COPY --chmod=0755 src/luciole-cross-dev/build-gtest-arm64.sh /tmp/build-gtest-arm64.sh
 RUN --network=none --mount=type=bind,from=gtest-sources,source=/googletest.tar.gz,target=/tmp/googletest.tar.gz \
     DESTDIR=/opt/cross/sysroots/ubuntu18.04-aarch64 /tmp/build-gtest-arm64.sh \
-        /opt/cross/targets/ascend310b4.cmake /opt/third_party/googletest
+        /opt/cross/targets/ubuntu18.04-aarch64-gcc8.cmake /opt/third_party/googletest
 COPY --from=bionic-gcc7-packages /opt/cross/ /opt/cross/
 
 FROM scratch AS jammy-packages

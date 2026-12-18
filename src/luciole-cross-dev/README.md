@@ -78,7 +78,7 @@ cmake --build "build-$target"
 
 Compilers live under `/opt/cross/toolchains/` and target files under `/opt/cross/sysroots/`. Ubuntu 20.04 links to the installed cross packages and SDKs. Ubuntu 22.04 and openEuler use Arm GNU compilers with their respective ARM64 distribution packages. Each has a separate build of OpenCV 4.9.0 and GoogleTest 1.10.0. Request C++17 explicitly for projects that need it.
 
-The original Ubuntu 20.04 entry point remains available.
+The original Ubuntu 20.04 entry point retains its package search paths and leaves `CMAKE_SYSROOT` unset by default.
 
 ```bash
 cmake -S . -B build-arm64 -G Ninja \
@@ -101,11 +101,11 @@ Both variants include a Bionic SDK assembled from Ubuntu packages. GCC and G++ 8
 
 ```bash
 cmake -S . -B build-bionic -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ascend310b4.cmake
+  -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc8.cmake
 cmake --build build-bionic
 ```
 
-Use `ascend310b4.cmake` for GCC 8.4 and projects using C++17 `std::filesystem`, such as `tensor_infer`. Link `stdc++fs` with GCC 8 if the project does not already do so. For a project requiring GCC 7.5, set `CMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake` in a separate build directory. Both target files select the compiler, set `CMAKE_SYSROOT`, and locate the SDK packages. For CPU inference on Bionic, choose an ONNX Runtime build whose ARM64 dependencies match the target system.
+Use `ubuntu18.04-aarch64-gcc8.cmake` for GCC 8.4 and projects using C++17 `std::filesystem`, such as `tensor_infer`. Link `stdc++fs` with GCC 8 if the project does not already do so. For a project requiring GCC 7.5, set `CMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake` in a separate build directory. Both target files select the compiler, set `CMAKE_SYSROOT`, and locate the SDK packages. For CPU inference on Bionic, choose an ONNX Runtime build whose ARM64 dependencies match the target system.
 
 The packaged sysroot contains Bionic ARM64 runtime and development files in their package paths. For a board-specific sysroot, use the board's root filesystem and matching development SDK, keep installed paths, and pass the resulting directory as `CMAKE_SYSROOT`. Identify additional sysroots by board OS version and architecture, and include the vendor SDK version when it affects compatibility.
 
@@ -114,11 +114,12 @@ The following paths show the Ubuntu 18.04 subset.
 ```text
 /opt/cross/
 ├── toolchains/                       # Cross-compilers that run on the build host
-│   ├── aarch64-linux-gnu/             # Bionic GCC and G++ 8.4, binutils, support files
+│   ├── aarch64-linux-gnu -> aarch64-linux-gnu-gcc8
+│   ├── aarch64-linux-gnu-gcc8/        # Bionic GCC and G++ 8.4, binutils, support files
 │   └── aarch64-linux-gnu-gcc7/        # Bionic GCC and G++ 7.5, binutils, support files
 ├── targets/                          # CMake toolchain files selected at configure time
 │   ├── ubuntu18.04-aarch64-gcc8.cmake
-│   ├── ascend310b4.cmake              # GCC 8.4 for Ascend310B4
+│   ├── ascend310b4.cmake -> ubuntu18.04-aarch64-gcc8.cmake
 │   ├── ubuntu18.04-aarch64-gcc7.cmake # GCC 7.5 for Ubuntu 18.04 ARM64
 │   └── bionic-aarch64.cmake           # Shared sysroot and package search settings
 └── sysroots/                         # Target filesystems used for compiling and linking

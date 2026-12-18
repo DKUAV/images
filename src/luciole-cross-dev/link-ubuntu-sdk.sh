@@ -3,8 +3,8 @@
 set -euo pipefail
 
 cd /opt/cross
-ln -s aarch64-linux-gnu toolchains/aarch64-linux-gnu-gcc8
-ln -s ascend310b4.cmake targets/ubuntu18.04-aarch64-gcc8.cmake
+ln -s aarch64-linux-gnu-gcc8 toolchains/aarch64-linux-gnu
+ln -s ubuntu18.04-aarch64-gcc8.cmake targets/ascend310b4.cmake
 
 bin=toolchains/aarch64-linux-gnu-gcc9/bin
 root=sysroots/ubuntu20.04-aarch64

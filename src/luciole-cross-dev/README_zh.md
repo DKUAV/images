@@ -78,7 +78,7 @@ cmake --build "build-$target"
 
 `/opt/cross/toolchains/` 存放编译器，`/opt/cross/sysroots/` 按系统版本和架构组织。Ubuntu 20.04 通过符号链接复用已安装的交叉编译包和 SDK。Ubuntu 22.04 和 openEuler 使用 Arm GNU 编译器和各自发行版的 ARM64 开发包，分别编译 OpenCV 4.9.0 和 GoogleTest 1.10.0。C++17 项目应显式设置语言标准。
 
-原有 Ubuntu 20.04 入口仍可使用。
+原有 Ubuntu 20.04 入口保留原来的包搜索路径，默认不设置 `CMAKE_SYSROOT`。
 
 ```bash
 cmake -S . -B build-arm64 -G Ninja \
@@ -101,11 +101,11 @@ AscendCL 应用使用 `cann` 版，包含 `/usr/local/Ascend/cann/include` 中�
 
 ```bash
 cmake -S . -B build-bionic -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ascend310b4.cmake
+  -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc8.cmake
 cmake --build build-bionic
 ```
 
-`ascend310b4.cmake` 选择 GCC 8.4，适用于 `tensor_infer` 等使用 C++17 `std::filesystem` 的项目。用 GCC 8 时，项目需要链接 `stdc++fs`。需要 GCC 7.5 的项目可在独立构建目录中指定 `CMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake`。两份目标文件都会选择编译器、设置 `CMAKE_SYSROOT` 并查找 SDK 内的包。面向 Bionic 的 CPU 推理应使用 ARM64 运行依赖与板端匹配的 ONNX Runtime。
+`ubuntu18.04-aarch64-gcc8.cmake` 选择 GCC 8.4，适用于 `tensor_infer` 等使用 C++17 `std::filesystem` 的项目。用 GCC 8 时，项目需要链接 `stdc++fs`。需要 GCC 7.5 的项目可在独立构建目录中指定 `CMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ubuntu18.04-aarch64-gcc7.cmake`。两份目标文件都会选择编译器、设置 `CMAKE_SYSROOT` 并查找 SDK 内的包。面向 Bionic 的 CPU 推理应使用 ARM64 运行依赖与板端匹配的 ONNX Runtime。
 
 内置 sysroot 按软件包的路径放置 Bionic ARM64 运行库和开发文件。需要板卡专用 sysroot 时，使用该板的根文件系统和配套开发 SDK，保留实际安装路径，并将组装后的目录传给 `CMAKE_SYSROOT`。新增 sysroot 时用板端操作系统版本和架构命名，厂商 SDK 版本影响兼容性时也纳入标识。
 
@@ -114,11 +114,12 @@ cmake --build build-bionic
 ```text
 /opt/cross/
 ├── toolchains/                       # 在构建机上运行的交叉编译工具
-│   ├── aarch64-linux-gnu/             # Bionic 的 GCC、G++ 8.4、binutils 及配套文件
+│   ├── aarch64-linux-gnu -> aarch64-linux-gnu-gcc8
+│   ├── aarch64-linux-gnu-gcc8/        # Bionic 的 GCC、G++ 8.4、binutils 及配套文件
 │   └── aarch64-linux-gnu-gcc7/        # Bionic 的 GCC、G++ 7.5、binutils 及配套文件
 ├── targets/                          # CMake 配置时选用的工具链文件
 │   ├── ubuntu18.04-aarch64-gcc8.cmake
-│   ├── ascend310b4.cmake              # 310B4 使用 GCC 8.4
+│   ├── ascend310b4.cmake -> ubuntu18.04-aarch64-gcc8.cmake
 │   ├── ubuntu18.04-aarch64-gcc7.cmake # Ubuntu 18.04 ARM64 使用 GCC 7.5
 │   └── bionic-aarch64.cmake           # 共用的 sysroot 和依赖搜索设置
 └── sysroots/                         # 编译和链接使用的目标根文件系统

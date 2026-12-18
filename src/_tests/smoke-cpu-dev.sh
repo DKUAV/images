@@ -200,10 +200,13 @@ bionic_elf_abi() {
 
 bionic_cpp_smoke() {
     local sysroot=/opt/cross/sysroots/ubuntu18.04-aarch64
-    local compiler=/opt/cross/toolchains/aarch64-linux-gnu/bin/aarch64-linux-gnu-g++
-    test "$("$compiler" -dumpfullversion)" = 8.4.0 &&
+    local tools=/opt/cross/toolchains/aarch64-linux-gnu
+    local targets=/opt/cross/targets
+    test "$(readlink -e "$tools")" = "$tools-gcc8" &&
+        test "$(readlink -e "$targets/ascend310b4.cmake")" = "$targets/ubuntu18.04-aarch64-gcc8.cmake" &&
+        test "$("$tools/bin/aarch64-linux-gnu-g++" -dumpfullversion)" = 8.4.0 &&
         cmake -S . -B bionic -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=/opt/cross/targets/ascend310b4.cmake \
+            "-DCMAKE_TOOLCHAIN_FILE=$targets/ubuntu18.04-aarch64-gcc8.cmake" \
             -DCMAKE_SKIP_RPATH=ON &&
         grep -F "$sysroot/opt/third_party/opencv/" bionic/opencv-config.txt &&
         grep -F "$sysroot/opt/third_party/googletest/" bionic/gtest-config.txt &&
